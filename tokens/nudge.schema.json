@@ -1,0 +1,245 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://nudge.app/schemas/nudge.schema.json",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["schema_version", "blocks"],
+    "properties": {
+        "schema_version": {
+            "const": 1
+        },
+        "blocks": {
+            "$ref": "#/$defs/blocks"
+        }
+    },
+    "$defs": {
+        "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "$ref": "#/$defs/block"
+            }
+        },
+        "block": {
+            "oneOf": [
+                { "$ref": "#/$defs/heading" },
+                { "$ref": "#/$defs/text" },
+                { "$ref": "#/$defs/separator" },
+                { "$ref": "#/$defs/image" },
+                { "$ref": "#/$defs/group" },
+                { "$ref": "#/$defs/columns" }
+            ]
+        },
+        "columnBlock": {
+            "oneOf": [
+                { "$ref": "#/$defs/heading" },
+                { "$ref": "#/$defs/text" },
+                { "$ref": "#/$defs/separator" },
+                { "$ref": "#/$defs/image" },
+                { "$ref": "#/$defs/group" }
+            ]
+        },
+        "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+        },
+        "textColor": {
+            "enum": ["none", "default", "muted", "brand", "primary", "inverse"]
+        },
+        "background": {
+            "enum": ["none", "default", "muted", "brand", "primary"]
+        },
+        "textAlign": {
+            "enum": ["left", "center", "right"]
+        },
+        "contentWidth": {
+            "enum": ["compact", "default"]
+        },
+        "groupWidth": {
+            "enum": ["compact", "default", "fullwidth"]
+        },
+        "radius": {
+            "enum": ["none", "xs", "sm", "md", "lg"]
+        },
+        "spacing": {
+            "enum": ["none", "xs", "sm", "md", "lg"]
+        },
+        "aspectRatio": {
+            "enum": ["none", "1:1", "4:5", "4:3", "3:2", "16:9", "3:1"]
+        },
+        "borderWidth": {
+            "enum": ["none", "xs", "sm", "md", "lg"]
+        },
+        "httpsUrl": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://",
+            "maxLength": 2000
+        },
+        "run": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text"],
+            "properties": {
+                "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                },
+                "bold": {
+                    "type": "boolean"
+                },
+                "italic": {
+                    "type": "boolean"
+                },
+                "href": {
+                    "$ref": "#/$defs/httpsUrl"
+                }
+            }
+        },
+        "heading": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "type", "level", "color", "width", "text"],
+            "properties": {
+                "id": { "$ref": "#/$defs/id" },
+                "type": { "const": "heading" },
+                "level": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 6
+                },
+                "color": { "$ref": "#/$defs/textColor" },
+                "width": { "$ref": "#/$defs/contentWidth" },
+                "align": { "$ref": "#/$defs/textAlign" },
+                "text": { "type": "string", "minLength": 1, "maxLength": 120 }
+            }
+        },
+        "text": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "type", "size", "color", "width", "content"],
+            "properties": {
+                "id": { "$ref": "#/$defs/id" },
+                "type": { "const": "text" },
+                "size": {
+                    "enum": ["sm", "md", "lg"]
+                },
+                "color": { "$ref": "#/$defs/textColor" },
+                "width": { "$ref": "#/$defs/contentWidth" },
+                "align": { "$ref": "#/$defs/textAlign" },
+                "content": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "$ref": "#/$defs/run" }
+                }
+            }
+        },
+        "group": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "id",
+                "type",
+                "background",
+                "minHeight",
+                "width",
+                "radius",
+                "blocks"
+            ],
+            "properties": {
+                "id": { "$ref": "#/$defs/id" },
+                "type": { "const": "group" },
+                "background": { "$ref": "#/$defs/background" },
+                "color": { "$ref": "#/$defs/textColor" },
+                "minHeight": {
+                    "enum": ["auto", "half", "screen"]
+                },
+                "width": { "$ref": "#/$defs/groupWidth" },
+                "radius": { "$ref": "#/$defs/radius" },
+                "borderColor": { "$ref": "#/$defs/textColor" },
+                "borderWidth": { "$ref": "#/$defs/borderWidth" },
+                "blocks": { "$ref": "#/$defs/blocks" }
+            }
+        },
+        "columns": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "type", "width", "gap", "columns"],
+            "properties": {
+                "id": { "$ref": "#/$defs/id" },
+                "type": { "const": "columns" },
+                "width": { "$ref": "#/$defs/groupWidth" },
+                "background": { "$ref": "#/$defs/background" },
+                "color": { "$ref": "#/$defs/textColor" },
+                "padding": { "$ref": "#/$defs/spacing" },
+                "gap": { "$ref": "#/$defs/spacing" },
+                "borderColor": { "$ref": "#/$defs/textColor" },
+                "borderWidth": { "$ref": "#/$defs/borderWidth" },
+                "columns": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 3,
+                    "items": { "$ref": "#/$defs/column" }
+                }
+            }
+        },
+        "image": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "type", "media", "width", "aspect", "radius"],
+            "properties": {
+                "id": { "$ref": "#/$defs/id" },
+                "type": { "const": "image" },
+                "media": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                },
+                "width": { "$ref": "#/$defs/groupWidth" },
+                "aspect": { "$ref": "#/$defs/aspectRatio" },
+                "radius": { "$ref": "#/$defs/radius" },
+                "borderColor": { "$ref": "#/$defs/textColor" },
+                "borderWidth": { "$ref": "#/$defs/borderWidth" }
+            }
+        },
+        "separator": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "type", "background", "margin"],
+            "properties": {
+                "id": { "$ref": "#/$defs/id" },
+                "type": { "const": "separator" },
+                "background": { "$ref": "#/$defs/background" },
+                "margin": { "$ref": "#/$defs/spacing" }
+            }
+        },
+        "column": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "id",
+                "type",
+                "background",
+                "radius",
+                "padding",
+                "blocks"
+            ],
+            "properties": {
+                "id": { "$ref": "#/$defs/id" },
+                "type": { "const": "column" },
+                "background": { "$ref": "#/$defs/background" },
+                "color": { "$ref": "#/$defs/textColor" },
+                "radius": { "$ref": "#/$defs/radius" },
+                "borderColor": { "$ref": "#/$defs/textColor" },
+                "borderWidth": { "$ref": "#/$defs/borderWidth" },
+                "padding": { "$ref": "#/$defs/spacing" },
+                "blocks": {
+                    "type": "array",
+                    "items": { "$ref": "#/$defs/columnBlock" }
+                }
+            }
+        }
+    }
+}
