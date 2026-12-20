@@ -1,7 +1,21 @@
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Badge } from '@/components/ui/badge';
 import { Text } from '@/components/ui/text';
+import { spacing, useTheme } from '@/lib/theme';
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.sm,
+    paddingTop: spacing.md,
+  },
+});
 
 /**
  * Says on every tab that what is shown is sample data. A screen reader reads
@@ -9,12 +23,9 @@ import { Text } from '@/components/ui/text';
  */
 export function DemoBadge() {
   return (
-    <View
-      accessible
-      accessibilityLabel="Demo. Everything shown is sample data."
-      className="border-border bg-card rounded-full border px-3 py-1">
-      <Text className="text-muted-foreground text-xs font-medium">Demo</Text>
-    </View>
+    <Badge accessible accessibilityLabel="Demo. Everything shown is sample data." variant="outline">
+      <Text>Demo</Text>
+    </Badge>
   );
 }
 
@@ -33,11 +44,12 @@ export function TabScreen({
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
 
   return (
-    <View className="bg-background flex-1" style={{ paddingTop: insets.top }}>
-      <View className="flex-row items-center gap-3 px-4 pb-2 pt-3">
-        <Text variant="h1" className="flex-1">
+    <View style={[styles.fill, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <Text variant="h1" style={styles.fill}>
           {title}
         </Text>
         {action}

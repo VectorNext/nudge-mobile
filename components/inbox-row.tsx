@@ -1,11 +1,30 @@
 import { Link } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { OrganisationAvatar } from '@/components/organisation-avatar';
+import { Badge } from '@/components/ui/badge';
+import { CardRow } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import type { InboxItem } from '@/lib/api/types';
 import { formatReceivedAt, formatRelaySource } from '@/lib/format';
 import { NUDGE_TYPE_LABELS } from '@/lib/labels';
+import { spacing, typeScale, useTheme } from '@/lib/theme';
+import { FONT_FAMILY } from '@/lib/theme/fonts';
+
+const styles = StyleSheet.create({
+  copy: { flex: 1, gap: spacing.xs },
+  sender: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.md },
+  name: { flex: 1, fontFamily: FONT_FAMILY.medium },
+  title: { fontFamily: FONT_FAMILY.semibold },
+  metadata: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    columnGap: spacing.sm,
+    rowGap: spacing.xs,
+    paddingTop: spacing.xs,
+  },
+});
 
 /**
  * One nudge in the inbox: who sent it, when, its title, and how it starts.
@@ -15,9 +34,11 @@ import { NUDGE_TYPE_LABELS } from '@/lib/labels';
  * not record what a person opens.
  */
 export function InboxRow({ item, now }: { item: InboxItem; now: Date }) {
+  const { colors } = useTheme();
   const received = formatReceivedAt(item.receivedAt, now);
   const types = item.types.map((type) => NUDGE_TYPE_LABELS[type]);
-  const sharedVia = item.sharedVia === null ? null : `Shared via ${formatRelaySource(item.sharedVia)}`;
+  const sharedVia =
+    item.sharedVia === null ? null : `Shared via ${formatRelaySource(item.sharedVia)}`;
 
   const label = [
     item.organisation.name,
@@ -34,33 +55,33 @@ export function InboxRow({ item, now }: { item: InboxItem; now: Date }) {
 
   return (
     <Link href={{ pathname: '/nudges/[id]', params: { id: item.id } }} asChild>
-      <Pressable
-        accessibilityLabel={label}
-        className="bg-card border-border active:bg-accent flex-row gap-3 rounded-xl border p-4">
+      <CardRow accessibilityLabel={label}>
         <OrganisationAvatar organisation={item.organisation} />
-        <View className="flex-1 gap-1">
-          <View className="flex-row items-baseline gap-3">
-            <Text className="text-muted-foreground flex-1 text-sm font-medium" numberOfLines={2}>
+        <View style={styles.copy}>
+          <View style={styles.sender}>
+            <Text variant="muted" style={styles.name} numberOfLines={2}>
               {item.organisation.name}
             </Text>
-            <Text className="text-muted-foreground text-sm">{received.shown}</Text>
+            <Text variant="muted">{received.shown}</Text>
           </View>
-          <Text className="font-semibold">{item.title}</Text>
-          <Text className="text-muted-foreground" numberOfLines={2}>
+          <Text style={styles.title}>{item.title}</Text>
+          <Text style={{ color: colors.mutedForeground }} numberOfLines={2}>
             {item.preview}
           </Text>
-          <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1 pt-1">
+          <View style={styles.metadata}>
             {types.map((type) => (
-              <View key={type} className="bg-secondary rounded-full px-2.5 py-0.5">
-                <Text className="text-secondary-foreground text-xs font-medium">{type}</Text>
-              </View>
+              <Badge key={type} variant="secondary">
+                <Text>{type}</Text>
+              </Badge>
             ))}
             {sharedVia === null ? null : (
-              <Text className="text-muted-foreground text-xs">{sharedVia}</Text>
+              <Text variant="muted" style={typeScale.xs}>
+                {sharedVia}
+              </Text>
             )}
           </View>
         </View>
-      </Pressable>
+      </CardRow>
     </Link>
   );
 }

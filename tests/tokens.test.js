@@ -7,7 +7,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { buildGlobalCss, convertColor } = require('../scripts/sync-tokens.js');
+const { nativeRadius, radius, resolveScheme, THEME } = require('../lib/theme/tokens');
+const { OUTPUTS, convertColor } = require('../scripts/sync-tokens.js');
 const nudgeTokens = require('../tokens/nudge.tokens.json');
 const portalTheme = require('../tokens/portal-theme.json');
 
@@ -19,7 +20,7 @@ const script = path.join(root, 'scripts/sync-tokens.js');
  * repository, so the check can be run against a portal that has not changed
  * and one that has.
  *
- * @param {{ theme?: (css: string) => string, tokens?: (json: string) => string }} change
+ * @param {{ theme?: (css: string) => string, tokens?: (json: string) => string, schema?: (json: string) => string }} change
  * @returns {string} the directory
  */
 function writePortal(change) {
@@ -29,7 +30,8 @@ function writePortal(change) {
       .map(([name, color]) => `    --${name}: ${color.oklch};`)
       .join('\n');
   const css = `:root {\n${declarations(portalTheme.light)}\n    --radius: ${portalTheme.radius};\n}\n\n.dark {\n${declarations(portalTheme.dark)}\n}\n`;
-  const copy = (/** @type {string} */ name) => fs.readFileSync(path.join(root, 'tokens', name), 'utf8');
+  const copy = (/** @type {string} */ name) =>
+    fs.readFileSync(path.join(root, 'tokens', name), 'utf8');
 
   fs.mkdirSync(path.join(directory, 'resources/css'), { recursive: true });
   fs.mkdirSync(path.join(directory, 'resources/schemas'), { recursive: true });
@@ -38,7 +40,10 @@ function writePortal(change) {
     path.join(directory, 'resources/schemas/nudge.tokens.json'),
     (change.tokens ?? String)(copy('nudge.tokens.json'))
   );
-  fs.writeFileSync(path.join(directory, 'resources/schemas/nudge.schema.json'), copy('nudge.schema.json'));
+  fs.writeFileSync(
+    path.join(directory, 'resources/schemas/nudge.schema.json'),
+    (change.schema ?? String)(copy('nudge.schema.json'))
+  );
 
   return directory;
 }
@@ -54,12 +59,19 @@ function check(portal) {
 }
 
 describe('the colours the app draws with', () => {
-  it('are the ones in the portal theme snapshot', () => {
-    expect(fs.readFileSync(path.join(root, 'global.css'), 'utf8')).toBe(buildGlobalCss(portalTheme));
+  it.each(['light', 'dark'])('use the portal snapshot for every %s native colour', (scheme) => {
+    for (const [name, color] of Object.entries(THEME[scheme])) {
+      const key = name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+      expect(color).toBe(portalTheme[scheme][key].hex);
+    }
   });
 
   it('convert from oklch to the sRGB a phone can draw', () => {
-    expect(convertColor('oklch(1 0 0)')).toMatchObject({ hex: '#ffffff', rgb: '255 255 255', inGamut: true });
+    expect(convertColor('oklch(1 0 0)')).toMatchObject({
+      hex: '#ffffff',
+      rgb: '255 255 255',
+      inGamut: true,
+    });
     expect(convertColor('oklch(0 0 0)')).toMatchObject({ hex: '#000000', inGamut: true });
   });
 
@@ -73,12 +85,43 @@ describe('the colours the app draws with', () => {
   });
 });
 
+describe('the native theme', () => {
+  it('uses logical units for the portal radius', () => {
+    expect(nativeRadius('0.5rem')).toBe(8);
+    expect(nativeRadius('10px')).toBe(10);
+    expect(radius.lg).toBe(nativeRadius(portalTheme.radius));
+  });
+
+  it.each(['', '-1px', '1em', '8', '25%'])('rejects an unsupported radius "%s"', (value) => {
+    expect(() => nativeRadius(value)).toThrow('Unsupported portal radius');
+  });
+
+  it.each([
+    ['system', 'dark', 'dark'],
+    ['system', 'light', 'light'],
+    ['system', null, 'light'],
+    ['system', undefined, 'light'],
+    ['light', 'dark', 'light'],
+    ['dark', 'light', 'dark'],
+  ])('resolves %s when the device reports %s', (appearance, system, expected) => {
+    expect(resolveScheme(appearance, system)).toBe(expected);
+  });
+});
+
 describe('the token check', () => {
+  it('only produces the three JSON snapshots', () => {
+    expect(Object.values(OUTPUTS).sort()).toEqual([
+      'tokens/nudge.schema.json',
+      'tokens/nudge.tokens.json',
+      'tokens/portal-theme.json',
+    ]);
+  });
+
   it('passes while the portal matches the snapshots', () => {
     expect(check(writePortal({}))).toMatchObject({ status: 0 });
   });
 
-  it('fails and names the files when a portal colour changes', () => {
+  it('fails and names the file when a portal colour changes', () => {
     const portal = writePortal({
       theme: (css) => css.replace(portalTheme.light.primary.oklch, 'oklch(0.5 0.1 20)'),
     });
@@ -87,17 +130,33 @@ describe('the token check', () => {
 
     expect(result.status).toBe(1);
     expect(result.output).toContain('tokens/portal-theme.json');
-    expect(result.output).toContain('global.css');
+    expect(result.output).not.toContain('tokens/nudge.');
+  });
+
+  it('detects changes to the portal radius', () => {
+    const portal = writePortal({ theme: (css) => css.replace(portalTheme.radius, '1.25rem') });
+    const result = check(portal);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('tokens/portal-theme.json');
+  });
+
+  it('detects changes to the nudge schema', () => {
+    const result = check(writePortal({ schema: (json) => `${json}\n` }));
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('tokens/nudge.schema.json');
+    expect(result.output).not.toContain('tokens/portal-theme.json');
   });
 
   it('fails and names the file when a nudge token changes', () => {
-    const portal = writePortal({ tokens: (json) => json.replace('"blockGap": 12', '"blockGap": 20') });
+    const portal = writePortal({
+      tokens: (json) => json.replace('"blockGap": 12', '"blockGap": 20'),
+    });
 
     const result = check(portal);
 
     expect(result.status).toBe(1);
     expect(result.output).toContain('tokens/nudge.tokens.json');
-    expect(result.output).not.toContain('global.css');
+    expect(result.output).not.toContain('tokens/portal-theme.json');
   });
 
   it('changes no file when it fails', () => {

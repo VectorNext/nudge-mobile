@@ -1,6 +1,6 @@
 import { Search, SearchX } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { OrganisationCard } from '@/components/organisation-card';
 import { SampleJoinLinks } from '@/components/sample-join-links';
@@ -16,6 +16,7 @@ import { useResource } from '@/lib/api/hooks';
 import type { OrganisationCategory } from '@/lib/api/types';
 import { iconFor } from '@/lib/icons';
 import { CATEGORIES } from '@/lib/labels';
+import { spacing, useTheme } from '@/lib/theme';
 
 const ALL = 'all';
 
@@ -33,6 +34,7 @@ function useSettled(value: string, milliseconds: number): string {
 }
 
 export default function DiscoverScreen() {
+  const { colors } = useTheme();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<OrganisationCategory | typeof ALL>(ALL);
   const settledSearch = useSettled(search.trim(), 250);
@@ -54,11 +56,11 @@ export default function DiscoverScreen() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerClassName="gap-4 px-4 pb-6">
-        <View className="gap-3">
-          <View className="justify-center">
-            <View aria-hidden className="absolute left-3 z-10">
-              <Icon as={Search} size={18} className="text-muted-foreground" />
+        contentContainerStyle={styles.content}>
+        <View style={styles.controls}>
+          <View style={styles.search}>
+            <View aria-hidden style={styles.searchIcon}>
+              <Icon as={Search} size={18} color={colors.mutedForeground} />
             </View>
             <Input
               aria-label="Search organisations and channels"
@@ -69,14 +71,14 @@ export default function DiscoverScreen() {
               autoCorrect={false}
               returnKeyType="search"
               clearButtonMode="while-editing"
-              className="pl-10"
+              style={styles.searchInput}
             />
           </View>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            className="-mx-4"
-            contentContainerClassName="px-4 py-1">
+            style={styles.categoryScroller}
+            contentContainerStyle={styles.categories}>
             <ToggleGroup
               type="single"
               variant="outline"
@@ -121,8 +123,8 @@ export default function DiscoverScreen() {
             ) : null}
           </Empty>
         ) : (
-          <View className="gap-3">
-            <Text variant="h4" aria-level="2" accessibilityLiveRegion="polite">
+          <View style={styles.results}>
+            <Text variant="h4" aria-level={2} accessibilityLiveRegion="polite">
               {filtered
                 ? data.length === 1
                   ? '1 organisation'
@@ -140,3 +142,14 @@ export default function DiscoverScreen() {
     </TabScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  content: { gap: spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
+  controls: { gap: spacing.md },
+  search: { justifyContent: 'center' },
+  searchIcon: { position: 'absolute', left: spacing.md, zIndex: 10 },
+  searchInput: { paddingLeft: 40 },
+  categoryScroller: { marginHorizontal: -spacing.lg },
+  categories: { paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
+  results: { gap: spacing.md },
+});

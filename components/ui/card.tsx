@@ -1,54 +1,80 @@
-import { Text, TextClassContext } from '@/components/ui/text';
-import { cn } from '@/lib/utils';
-import { View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-function Card({ className, ...props }: React.ComponentProps<typeof View> & React.RefAttributes<View>) {
+import { Text } from '@/components/ui/text';
+import { radius, spacing, useTheme } from '@/lib/theme';
+import { FONT_FAMILY } from '@/lib/theme/fonts';
+
+const styles = StyleSheet.create({
+  frame: { borderRadius: radius.xl, borderWidth: 1, paddingVertical: spacing.lg },
+  sections: { gap: spacing.lg },
+  inset: { paddingHorizontal: spacing.lg },
+  row: { flexDirection: 'row', gap: spacing.md },
+  header: { gap: spacing.xs },
+  title: { fontFamily: FONT_FAMILY.semibold, flexShrink: 1 },
+  footer: { flexDirection: 'row', alignItems: 'center' },
+});
+
+type ViewProps = React.ComponentProps<typeof View>;
+
+export function Card({ style, ...props }: ViewProps) {
+  const { colors } = useTheme();
   return (
-    <TextClassContext.Provider value="text-card-foreground">
-      <View
-        className={cn(
-          'bg-card border-border flex flex-col gap-4 rounded-xl border py-4 shadow-sm shadow-black/5',
-          className
-        )}
-        {...props}
-      />
-    </TextClassContext.Provider>
-  );
-}
-
-function CardHeader({ className, ...props }: React.ComponentProps<typeof View> & React.RefAttributes<View>) {
-  return <View className={cn('flex flex-col gap-1 px-4', className)} {...props} />;
-}
-
-function CardTitle({
-  className,
-  ref,
-  ...props
-}: React.ComponentProps<typeof Text> & React.RefAttributes<typeof Text>) {
-  return (
-    <Text
-      ref={ref}
-      role="heading"
-      aria-level={2}
-      className={cn('text-base font-semibold', className)}
+    <View
       {...props}
+      style={[
+        styles.frame,
+        styles.sections,
+        { backgroundColor: colors.card, borderColor: colors.border },
+        style,
+      ]}
     />
   );
 }
 
-function CardDescription({
-  className,
-  ...props
-}: React.ComponentProps<typeof Text> & React.RefAttributes<typeof Text>) {
-  return <Text className={cn('text-muted-foreground text-sm', className)} {...props} />;
+/** A card that acts as one link. Forward the router's ref, events and accessibility props. */
+export function CardRow({ style, ...props }: React.ComponentProps<typeof Pressable>) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      {...props}
+      style={(state) => [
+        styles.frame,
+        styles.inset,
+        styles.row,
+        {
+          backgroundColor: state.pressed ? colors.accent : colors.card,
+          borderColor: colors.border,
+        },
+        typeof style === 'function' ? style(state) : style,
+      ]}
+    />
+  );
 }
 
-function CardContent({ className, ...props }: React.ComponentProps<typeof View> & React.RefAttributes<View>) {
-  return <View className={cn('px-4', className)} {...props} />;
+export function CardHeader({ style, ...props }: ViewProps) {
+  return <View {...props} style={[styles.inset, styles.header, style]} />;
 }
 
-function CardFooter({ className, ...props }: React.ComponentProps<typeof View> & React.RefAttributes<View>) {
-  return <View className={cn('flex flex-row items-center px-4', className)} {...props} />;
+export function CardTitle({ style, ...props }: React.ComponentProps<typeof Text>) {
+  const { colors } = useTheme();
+  return (
+    <Text
+      role="heading"
+      aria-level={2}
+      {...props}
+      style={[styles.title, { color: colors.cardForeground }, style]}
+    />
+  );
 }
 
-export { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle };
+export function CardDescription(props: React.ComponentProps<typeof Text>) {
+  return <Text variant="muted" {...props} />;
+}
+
+export function CardContent({ style, ...props }: ViewProps) {
+  return <View {...props} style={[styles.inset, style]} />;
+}
+
+export function CardFooter({ style, ...props }: ViewProps) {
+  return <View {...props} style={[styles.inset, styles.footer, style]} />;
+}

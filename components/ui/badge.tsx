@@ -1,66 +1,48 @@
-import { TextClassContext } from '@/components/ui/text';
-import { cn } from '@/lib/utils';
 import { Slot } from '@rn-primitives/slot';
-import { cva, type VariantProps } from 'class-variance-authority';
-import { Platform, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-const badgeVariants = cva(
-  cn(
-    'border-border group shrink-0 flex-row items-center justify-center gap-1 overflow-hidden rounded-full border px-2 py-0.5',
-    Platform.select({
-      web: 'focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive w-fit whitespace-nowrap transition-[color,box-shadow] focus-visible:ring-[3px] [&>svg]:pointer-events-none [&>svg]:size-3',
-    })
-  ),
-  {
-    variants: {
-      variant: {
-        default: cn(
-          'bg-primary border-transparent',
-          Platform.select({ web: '[a&]:hover:bg-primary/90' })
-        ),
-        secondary: cn(
-          'bg-secondary border-transparent',
-          Platform.select({ web: '[a&]:hover:bg-secondary/90' })
-        ),
-        destructive: cn(
-          'bg-destructive border-transparent',
-          Platform.select({ web: '[a&]:hover:bg-destructive/90' })
-        ),
-        outline: Platform.select({ web: '[a&]:hover:bg-accent [a&]:hover:text-accent-foreground' }),
-      },
-    },
-    defaultVariants: {
-      variant: 'default',
-    },
-  }
-);
+import { TextStyleContext } from '@/components/ui/text';
+import { radius, spacing, typeScale, useTheme } from '@/lib/theme';
+import { FONT_FAMILY } from '@/lib/theme/fonts';
 
-const badgeTextVariants = cva('text-xs font-medium', {
-  variants: {
-    variant: {
-      default: 'text-primary-foreground',
-      secondary: 'text-secondary-foreground',
-      destructive: 'text-white',
-      outline: 'text-foreground',
-    },
+export type BadgeProps = React.ComponentProps<typeof View> & {
+  variant?: 'default' | 'secondary' | 'outline' | 'destructive';
+  asChild?: boolean;
+};
+
+const styles = StyleSheet.create({
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+    gap: spacing.xs,
+    paddingHorizontal: 10,
+    paddingVertical: spacing.xxs,
   },
-  defaultVariants: {
-    variant: 'default',
-  },
+  outlined: { borderWidth: 1, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
 });
 
-type BadgeProps = React.ComponentProps<typeof View> & React.RefAttributes<View> & {
-  asChild?: boolean;
-} & VariantProps<typeof badgeVariants>;
-
-function Badge({ className, variant, asChild, ...props }: BadgeProps) {
+export function Badge({ variant = 'default', asChild, style, ...props }: BadgeProps) {
+  const { colors } = useTheme();
   const Component = asChild ? Slot : View;
+  const [backgroundColor, color] = {
+    default: [colors.primary, colors.primaryForeground],
+    secondary: [colors.secondary, colors.secondaryForeground],
+    outline: [colors.card, colors.mutedForeground],
+    destructive: [colors.destructive, '#ffffff'],
+  }[variant];
   return (
-    <TextClassContext.Provider value={badgeTextVariants({ variant })}>
-      <Component className={cn(badgeVariants({ variant }), className)} {...props} />
-    </TextClassContext.Provider>
+    <TextStyleContext.Provider value={{ ...typeScale.xs, fontFamily: FONT_FAMILY.medium, color }}>
+      <Component
+        {...props}
+        style={[
+          styles.pill,
+          { backgroundColor, borderColor: colors.border },
+          variant === 'outline' && styles.outlined,
+          style,
+        ]}
+      />
+    </TextStyleContext.Provider>
   );
 }
-
-export { Badge, badgeTextVariants, badgeVariants };
-export type { BadgeProps };

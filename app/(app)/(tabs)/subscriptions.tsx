@@ -1,7 +1,7 @@
 import { Link } from 'expo-router';
 import { BellOff, ChevronRight, ListChecks } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { OrganisationAvatar } from '@/components/organisation-avatar';
 import { TabScreen } from '@/components/screen';
@@ -9,6 +9,7 @@ import { ErrorNotice, ErrorState, LoadingRows } from '@/components/states';
 import { UnsubscribeDialog } from '@/components/unsubscribe-dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Empty } from '@/components/ui/empty';
 import { Icon } from '@/components/ui/icon';
 import { SwitchRow } from '@/components/ui/option';
@@ -20,13 +21,21 @@ import { ApiError, type SubscribedChannel, type SubscriptionGroup } from '@/lib/
 import { formatRelayDisclosure } from '@/lib/format';
 import { iconFor } from '@/lib/icons';
 import { useSession } from '@/lib/session';
+import { radius, spacing, useTheme } from '@/lib/theme';
 
 /**
  * One subscribed channel: what it is, its notification choice, and the way
  * out. The switch shows the new choice at once and goes back if it could not
  * be saved. Turning it on asks the phone for no permission.
  */
-function ChannelCard({ channel, organisation }: { channel: SubscribedChannel; organisation: string }) {
+function ChannelCard({
+  channel,
+  organisation,
+}: {
+  channel: SubscribedChannel;
+  organisation: string;
+}) {
+  const { colors } = useTheme();
   // The choice just made, and the saved choice it was made over. It is shown
   // only until the saved choice changes, so a newer saved value always wins.
   const [chosen, setChosen] = useState<{ value: boolean; over: boolean } | null>(null);
@@ -44,22 +53,24 @@ function ChannelCard({ channel, organisation }: { channel: SubscribedChannel; or
     } catch (error) {
       setChosen(null);
       setFailure(
-        error instanceof ApiError ? error : new ApiError('unexpected', 'Nothing was changed. Try again.')
+        error instanceof ApiError
+          ? error
+          : new ApiError('unexpected', 'Nothing was changed. Try again.')
       );
     }
   };
 
   return (
-    <View className="bg-card border-border gap-3 rounded-xl border p-4">
-      <View className="flex-row items-center gap-3">
-        <View aria-hidden className="bg-accent size-11 items-center justify-center rounded-full">
-          <Icon as={iconFor(channel.icon)} size={20} className="text-primary" />
+    <Card style={styles.channelCard}>
+      <View style={styles.channelHeader}>
+        <View aria-hidden style={[styles.channelIcon, { backgroundColor: colors.accent }]}>
+          <Icon as={iconFor(channel.icon)} size={20} color={colors.primary} />
         </View>
-        <View className="flex-1 gap-0.5">
-          <Text variant="h4" aria-level="3">
+        <View style={styles.channelCopy}>
+          <Text variant="h4" aria-level={3}>
             {channel.name}
           </Text>
-          {relays === null ? null : <Text className="text-muted-foreground text-sm">{relays}</Text>}
+          {relays === null ? null : <Text variant="muted">{relays}</Text>}
         </View>
       </View>
       <Separator />
@@ -73,25 +84,35 @@ function ChannelCard({ channel, organisation }: { channel: SubscribedChannel; or
         <ErrorNotice error={failure} action="The notification choice was not saved" />
       )}
       <UnsubscribeDialog channel={channel} organisation={organisation} />
-    </View>
+    </Card>
+  );
+}
+
+// Link merges its child's style as an object, so keep the press callback inside the child.
+function OrganisationLink(props: React.ComponentProps<typeof Pressable>) {
+  return (
+    <Pressable
+      {...props}
+      style={({ pressed }) => [styles.organisationLink, pressed && styles.pressed]}
+    />
   );
 }
 
 function OrganisationGroup({ group }: { group: SubscriptionGroup }) {
+  const { colors } = useTheme();
+
   return (
-    <View className="gap-3">
+    <View style={styles.organisation}>
       <Link
         href={{ pathname: '/organisations/[slug]', params: { slug: group.organisation.slug } }}
         asChild>
-        <Pressable
-          accessibilityLabel={`${group.organisation.name}. See its channels`}
-          className="min-h-12 flex-row items-center gap-3 active:opacity-70">
+        <OrganisationLink accessibilityLabel={`${group.organisation.name}. See its channels`}>
           <OrganisationAvatar organisation={group.organisation} size={36} />
-          <Text variant="h3" aria-level="2" className="flex-1">
+          <Text variant="h3" aria-level={2} style={styles.organisationName}>
             {group.organisation.name}
           </Text>
-          <Icon as={ChevronRight} size={20} className="text-muted-foreground" />
-        </Pressable>
+          <Icon as={ChevronRight} size={20} color={colors.mutedForeground} />
+        </OrganisationLink>
       </Link>
       {group.channels.map((channel) => (
         <ChannelCard key={channel.id} channel={channel} organisation={group.organisation.name} />
@@ -121,7 +142,7 @@ export default function SubscriptionsScreen() {
   if (data.length === 0) {
     return (
       <TabScreen title="Subscriptions">
-        <View className="flex-1 justify-center">
+        <View style={styles.empty}>
           <Empty
             icon={ListChecks}
             title="No subscriptions yet"
@@ -143,7 +164,7 @@ export default function SubscriptionsScreen() {
 
   return (
     <TabScreen title="Subscriptions">
-      <ScrollView contentContainerClassName="gap-6 px-4 pb-6 pt-1">
+      <ScrollView contentContainerStyle={styles.content}>
         {wantsNotifications && !session.notifications ? (
           <Alert icon={BellOff} role="none">
             <AlertTitle>Notifications are off for Nudge</AlertTitle>
@@ -160,3 +181,32 @@ export default function SubscriptionsScreen() {
     </TabScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  empty: { flex: 1, justifyContent: 'center' },
+  content: {
+    gap: spacing.xxl,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.xxl,
+  },
+  organisation: { gap: spacing.md },
+  organisationLink: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  pressed: { opacity: 0.7 },
+  organisationName: { flex: 1 },
+  channelCard: { gap: spacing.md, paddingHorizontal: spacing.lg },
+  channelHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  channelIcon: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+  },
+  channelCopy: { flex: 1, gap: spacing.xxs },
+});

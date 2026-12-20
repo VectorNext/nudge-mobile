@@ -1,51 +1,75 @@
-import { Icon } from '@/components/ui/icon';
-import { cn } from '@/lib/utils';
 import * as CheckboxPrimitive from '@rn-primitives/checkbox';
 import { Check } from 'lucide-react-native';
-import { Platform } from 'react-native';
+import {
+  Platform,
+  StyleSheet,
+  type ColorValue,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+
+import { Icon } from '@/components/ui/icon';
+import { usePressableControl, type ValidationProps } from '@/components/ui/input';
+import { radius, spacing, useTheme } from '@/lib/theme';
 
 const DEFAULT_HIT_SLOP = 12;
+
+const styles = StyleSheet.create({
+  box: {
+    width: spacing.xxl,
+    height: spacing.xxl,
+    flexShrink: 0,
+    borderRadius: radius.md,
+    borderWidth: 2,
+    overflow: 'hidden',
+  },
+  indicator: {
+    height: '100%',
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
 
 /**
  * The box is 24 across and reaches 48 with the hit slop. For a choice with a
  * visible label, use `CheckboxOption` so the label and the box are one target.
  */
-function Checkbox({
-  className,
-  checkedClassName,
-  indicatorClassName,
-  iconClassName,
+export function Checkbox({
+  checkedStyle,
+  indicatorStyle,
+  iconColor,
   ...props
-}: React.ComponentProps<typeof CheckboxPrimitive.Root> & {
-  checkedClassName?: string;
-  indicatorClassName?: string;
-  iconClassName?: string;
-}) {
+}: React.ComponentProps<typeof CheckboxPrimitive.Root> &
+  ValidationProps & {
+    checkedStyle?: StyleProp<ViewStyle>;
+    indicatorStyle?: StyleProp<ViewStyle>;
+    iconColor?: ColorValue;
+  }) {
+  const { colors, scheme } = useTheme();
+  const control = usePressableControl(props, [
+    styles.box,
+    { borderColor: props.checked ? colors.primary : colors.mutedForeground },
+    scheme === 'dark' && { backgroundColor: `${colors.input}4d` },
+    props.checked && checkedStyle,
+  ]);
+
   return (
-    <CheckboxPrimitive.Root
-      className={cn(
-        'border-muted-foreground dark:bg-input/30 size-6 shrink-0 rounded-[6px] border-2',
-        Platform.select({
-          web: 'focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive peer cursor-default outline-none transition-shadow focus-visible:ring-[3px] disabled:cursor-not-allowed',
-          native: 'overflow-hidden',
-        }),
-        props.checked && cn('border-primary', checkedClassName),
-        props.disabled && 'opacity-50',
-        className
-      )}
-      hitSlop={DEFAULT_HIT_SLOP}
-      {...props}>
+    <CheckboxPrimitive.Root hitSlop={DEFAULT_HIT_SLOP} {...props} {...control}>
       <CheckboxPrimitive.Indicator
-        className={cn('bg-primary h-full w-full items-center justify-center', indicatorClassName)}>
+        style={StyleSheet.flatten([
+          styles.indicator,
+          { backgroundColor: colors.primary },
+          indicatorStyle,
+        ])}>
         <Icon
           as={Check}
           size={16}
           strokeWidth={Platform.OS === 'web' ? 2.5 : 3.5}
-          className={cn('text-primary-foreground', iconClassName)}
+          color={iconColor ?? colors.primaryForeground}
+          aria-hidden
         />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );
 }
-
-export { Checkbox };

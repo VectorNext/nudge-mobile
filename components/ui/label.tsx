@@ -1,9 +1,18 @@
-import { cn } from '@/lib/utils';
 import * as LabelPrimitive from '@rn-primitives/label';
-import { Platform } from 'react-native';
+import { StyleSheet } from 'react-native';
 
-function Label({
-  className,
+import { usePressableControl } from '@/components/ui/input';
+import { spacing, typeScale, useTheme } from '@/lib/theme';
+import { FONT_FAMILY } from '@/lib/theme/fonts';
+
+const styles = StyleSheet.create({
+  root: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  target: { minWidth: 48, minHeight: 48 },
+  text: { ...typeScale.base, fontFamily: FONT_FAMILY.regular, flexShrink: 1 },
+});
+
+export function Label({
+  style,
   onPress,
   onLongPress,
   onPressIn,
@@ -11,29 +20,25 @@ function Label({
   disabled,
   ...props
 }: React.ComponentProps<typeof LabelPrimitive.Text>) {
+  const { colors } = useTheme();
+  const interactive = !!(onPress || onLongPress);
+  const control = usePressableControl({ disabled, onPressIn, onPressOut }, [
+    styles.root,
+    interactive && styles.target,
+  ]);
+
   return (
     <LabelPrimitive.Root
-      className={cn(
-        'flex select-none flex-row items-center gap-2',
-        Platform.select({
-          web: 'cursor-default leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50 group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50',
-        }),
-        disabled && 'opacity-50'
-      )}
+      {...control}
+      tabIndex={interactive && !disabled ? 0 : -1}
       onPress={onPress}
       onLongPress={onLongPress}
-      onPressIn={onPressIn}
-      onPressOut={onPressOut}
       disabled={disabled}>
       <LabelPrimitive.Text
-        className={cn(
-          'text-foreground text-base font-normal',
-          className
-        )}
+        selectable={false}
         {...props}
+        style={StyleSheet.flatten([styles.text, { color: colors.foreground }, style])}
       />
     </LabelPrimitive.Root>
   );
 }
-
-export { Label };

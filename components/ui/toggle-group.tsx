@@ -1,18 +1,28 @@
-import { Icon } from '@/components/ui/icon';
-import { TextClassContext } from '@/components/ui/text';
-import {
-  PRESSED_CLASS,
-  pressedWebClass,
-  toggleTextClass,
-  toggleVariants,
-} from '@/components/ui/toggle';
-import { cn } from '@/lib/utils';
 import * as ToggleGroupPrimitive from '@rn-primitives/toggle-group';
-import type { VariantProps } from 'class-variance-authority';
-import * as React from 'react';
-import { Platform } from 'react-native';
+import { createContext, useContext } from 'react';
+import { StyleSheet } from 'react-native';
 
-type ToggleGroupStyle = VariantProps<typeof toggleVariants> & {
+import type { ValidationProps } from '@/components/ui/input';
+import { TextStyleContext } from '@/components/ui/text';
+import { ToggleIcon, useToggle, type ToggleVariants } from '@/components/ui/toggle';
+import { radius, spacing } from '@/lib/theme';
+
+const styles = StyleSheet.create({
+  group: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 48,
+    borderRadius: radius.md,
+  },
+  separated: { gap: spacing.sm },
+  pill: { flexShrink: 0, borderRadius: radius.full, minWidth: 48 },
+  segment: { flex: 1, minWidth: 48, borderRadius: 0 },
+  first: { borderTopStartRadius: radius.md, borderBottomStartRadius: radius.md },
+  last: { borderTopEndRadius: radius.md, borderBottomEndRadius: radius.md },
+  joined: { borderStartWidth: 0 },
+});
+
+type ToggleGroupStyle = ToggleVariants & {
   /**
    * Draws each item as its own pill with a gap between them, for a row of
    * filters that scrolls. Without it the items join into one segmented control.
@@ -20,10 +30,10 @@ type ToggleGroupStyle = VariantProps<typeof toggleVariants> & {
   separated?: boolean;
 };
 
-const ToggleGroupContext = React.createContext<ToggleGroupStyle | null>(null);
+const ToggleGroupContext = createContext<ToggleGroupStyle | null>(null);
 
-function ToggleGroup({
-  className,
+export function ToggleGroup({
+  style,
   variant,
   size,
   separated = false,
@@ -32,12 +42,7 @@ function ToggleGroup({
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Root> & ToggleGroupStyle) {
   return (
     <ToggleGroupPrimitive.Root
-      className={cn(
-        'flex flex-row items-center rounded-md shadow-none',
-        separated && 'gap-2',
-        Platform.select({ web: 'w-fit' }),
-        className
-      )}
+      style={StyleSheet.flatten([styles.group, separated && styles.separated, style])}
       {...props}>
       <ToggleGroupContext.Provider value={{ variant, size, separated }}>
         {children}
@@ -47,7 +52,7 @@ function ToggleGroup({
 }
 
 function useToggleGroupContext() {
-  const context = React.useContext(ToggleGroupContext);
+  const context = useContext(ToggleGroupContext);
   if (context === null) {
     throw new Error(
       'ToggleGroup compound components cannot be rendered outside the ToggleGroup component'
@@ -56,63 +61,45 @@ function useToggleGroupContext() {
   return context;
 }
 
-/** Brings a 44 tall item up to the 48 dp target on Android. */
-const ITEM_HIT_SLOP = { top: 2, bottom: 2 };
-
-function ToggleGroupItem({
-  className,
-  children,
+export function ToggleGroupItem({
   variant,
   size,
   isFirst,
   isLast,
   ...props
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Item> &
-  VariantProps<typeof toggleVariants> & {
+  ToggleVariants &
+  ValidationProps & {
     isFirst?: boolean;
     isLast?: boolean;
   }) {
   const context = useToggleGroupContext();
-  const { value } = ToggleGroupPrimitive.useRootContext();
+  const { value, disabled } = ToggleGroupPrimitive.useRootContext();
   const selected = ToggleGroupPrimitive.utils.getIsSelected(value, props.value);
-  const outlined = context.variant === 'outline' || variant === 'outline';
+  const variants = { variant: context.variant ?? variant, size: context.size ?? size };
+  const { control, textStyle, hitSlop } = useToggle(
+    { ...props, disabled: disabled || props.disabled },
+    selected,
+    variants,
+    context.separated
+      ? styles.pill
+      : [
+          styles.segment,
+          isFirst && styles.first,
+          isLast && styles.last,
+          variants.variant === 'outline' && !isFirst && styles.joined,
+        ]
+  );
 
   return (
-    <TextClassContext.Provider value={toggleTextClass(selected)}>
+    <TextStyleContext.Provider value={textStyle}>
       <ToggleGroupPrimitive.Item
-        className={cn(
-          toggleVariants({
-            variant: context.variant || variant,
-            size: context.size || size,
-          }),
-          props.disabled && 'opacity-50',
-          selected && cn(PRESSED_CLASS, pressedWebClass),
-          'shrink-0 shadow-none',
-          context.separated
-            ? 'rounded-full'
-            : cn(
-                'min-w-0 flex-1 rounded-none',
-                isFirst && 'rounded-l-md',
-                isLast && 'rounded-r-md',
-                outlined && 'border-l-0',
-                outlined && isFirst && 'border-l'
-              ),
-          Platform.select({
-            web: 'focus:z-10 focus-visible:z-10',
-          }),
-          className
-        )}
-        hitSlop={ITEM_HIT_SLOP}
-        {...props}>
-        {children}
-      </ToggleGroupPrimitive.Item>
-    </TextClassContext.Provider>
+        hitSlop={{ top: hitSlop, bottom: hitSlop }}
+        {...props}
+        {...control}
+      />
+    </TextStyleContext.Provider>
   );
 }
 
-function ToggleGroupIcon({ className, ...props }: React.ComponentProps<typeof Icon>) {
-  const textClass = React.useContext(TextClassContext);
-  return <Icon className={cn('size-4 shrink-0', textClass, className)} {...props} />;
-}
-
-export { ToggleGroup, ToggleGroupIcon, ToggleGroupItem };
+export { ToggleIcon as ToggleGroupIcon };

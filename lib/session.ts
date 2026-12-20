@@ -1,9 +1,9 @@
-import { colorScheme } from 'nativewind';
 import { useSyncExternalStore } from 'react';
 
 import { api } from '@/lib/api';
+import type { Appearance } from '@/lib/theme/tokens';
 
-export type Appearance = 'system' | 'light' | 'dark';
+export type { Appearance };
 
 /**
  * What the prototype remembers about this run of the app, outside the sample
@@ -54,7 +54,6 @@ export function start(): void {
 }
 
 export function setAppearance(appearance: Appearance): void {
-  colorScheme.set(appearance);
   update({ appearance });
 }
 

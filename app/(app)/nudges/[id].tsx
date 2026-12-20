@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ChevronLeft, Ellipsis, type LucideIcon } from 'lucide-react-native';
-import { Pressable, ScrollView, Text as NativeText, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NudgeRenderer } from '@/components/nudges/nudge-renderer';
@@ -19,6 +19,7 @@ import type { NudgeDetail } from '@/lib/api/types';
 import { formatReceivedAt, formatRelaySource } from '@/lib/format';
 import { nudgeTokens } from '@/lib/nudges/layout';
 import { NUDGE_TYPE_LABELS } from '@/lib/labels';
+import { radius, spacing, useTheme } from '@/lib/theme';
 import { FONT_FAMILY } from '@/lib/theme/fonts';
 
 /** The page a nudge is read on is white in both themes, like the nudge itself. */
@@ -45,10 +46,9 @@ function ChromeButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={4}
-      className="size-10 items-center justify-center rounded-full active:opacity-70"
-      style={{ backgroundColor: PAPER, borderWidth: 1, borderColor: 'rgba(23, 23, 23, 0.55)' }}
-      {...props}>
+      hitSlop={spacing.xs}
+      {...props}
+      style={({ pressed }) => [styles.chromeButton, pressed && styles.pressed]}>
       <Icon color={INK} size={22} />
     </Pressable>
   );
@@ -62,21 +62,17 @@ function Reader({ nudge }: { nudge: NudgeDetail }) {
   const types = nudge.types.map((type) => NUDGE_TYPE_LABELS[type]).join(', ');
 
   return (
-    <ScrollView
-      style={{ backgroundColor: PAPER }}
-      contentContainerStyle={{ paddingBottom: insets.bottom }}>
+    <ScrollView style={styles.paper} contentContainerStyle={{ paddingBottom: insets.bottom }}>
       <OrganisationHeader
         organisation={nudge.organisation}
         banner={nudge.organisationBanner}
         bannerRatio={2}>
-        <NativeText style={{ color: INK, fontFamily: FONT_FAMILY.semibold, fontSize: 16, lineHeight: 22 }}>
-          {nudge.organisation.name}
-        </NativeText>
+        <NativeText style={styles.organisationName}>{nudge.organisation.name}</NativeText>
         <NativeText
           accessibilityLabel={`${types}. Received ${received.spoken}${
             nudge.sharedVia === null ? '' : `. Shared via ${formatRelaySource(nudge.sharedVia)}`
           }`}
-          style={{ color: FAINT_INK, fontFamily: FONT_FAMILY.regular, fontSize: 14, lineHeight: 20 }}>
+          style={styles.metadata}>
           {[
             types,
             received.shown,
@@ -101,15 +97,20 @@ function Reader({ nudge }: { nudge: NudgeDetail }) {
  */
 export default function NudgeScreen() {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const nudge = useResource(`nudge:${id}`, (api) => api.getNudge(id));
 
   const { data, error } = nudge;
 
   return (
-    <View className="flex-1" style={data === undefined ? undefined : { backgroundColor: PAPER }}>
+    <View style={[styles.screen, data !== undefined && styles.paper]}>
       {data === undefined ? (
-        <View className="bg-background flex-1" style={{ paddingTop: insets.top + 64 }}>
+        <View
+          style={[
+            styles.screen,
+            { backgroundColor: colors.background, paddingTop: insets.top + 64 },
+          ]}>
           {error === undefined ? (
             <LoadingRows rows={2} />
           ) : (
@@ -123,23 +124,22 @@ export default function NudgeScreen() {
           <View
             aria-hidden
             pointerEvents="none"
-            className="absolute inset-x-0 top-0"
-            style={{ height: insets.top, backgroundColor: STATUS_VEIL }}
+            style={[styles.statusVeil, { height: insets.top }]}
           />
         </>
       )}
 
-      <View
-        pointerEvents="box-none"
-        className="absolute inset-x-0 flex-row justify-between px-4"
-        style={{ top: insets.top + 8 }}>
+      <View pointerEvents="box-none" style={[styles.toolbar, { top: insets.top + spacing.sm }]}>
         <ChromeButton icon={ChevronLeft} label="Back" onPress={goBack} />
         {data === undefined ? null : (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <ChromeButton icon={Ellipsis} label="More about this nudge" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={8} insets={{ left: 16, right: 16 }}>
+            <DropdownMenuContent
+              align="end"
+              sideOffset={spacing.sm}
+              insets={{ left: spacing.lg, right: spacing.lg }}>
               <DropdownMenuItem
                 onPress={() =>
                   router.push({
@@ -159,3 +159,30 @@ export default function NudgeScreen() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  paper: { backgroundColor: PAPER },
+  organisationName: { color: INK, fontFamily: FONT_FAMILY.semibold, fontSize: 16, lineHeight: 22 },
+  metadata: { color: FAINT_INK, fontFamily: FONT_FAMILY.regular, fontSize: 14, lineHeight: 20 },
+  statusVeil: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: STATUS_VEIL },
+  toolbar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+  },
+  chromeButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+    backgroundColor: PAPER,
+    borderWidth: 1,
+    borderColor: 'rgba(23, 23, 23, 0.55)',
+  },
+  pressed: { opacity: 0.7 },
+});

@@ -1,10 +1,22 @@
-import { Image, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View, type ViewProps } from 'react-native';
 
 import type { OrganisationBranding } from '@/lib/api/types';
 import { initialOf } from '@/lib/format';
+import { radius, THEME, useTheme } from '@/lib/theme';
 import { FONT_FAMILY } from '@/lib/theme/fonts';
-import { cn } from '@/lib/utils';
-import portalTheme from '@/tokens/portal-theme.json';
+
+const styles = StyleSheet.create({
+  tile: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    backgroundColor: '#ffffff',
+  },
+  initial: { color: THEME.light.primary, fontFamily: FONT_FAMILY.semibold },
+  logo: { width: '100%', height: '100%', borderRadius: radius.sm },
+});
 
 /**
  * An organisation's logo in a white tile, or its initial when it has none,
@@ -17,28 +29,25 @@ import portalTheme from '@/tokens/portal-theme.json';
 export function OrganisationAvatar({
   organisation,
   size = 44,
-  className,
+  style,
 }: {
   organisation: Pick<OrganisationBranding, 'name' | 'logo'>;
   size?: number;
-  className?: string;
+  style?: ViewProps['style'];
 }) {
+  const { colors } = useTheme();
   return (
     <View
       aria-hidden
-      className={cn(
-        'border-border items-center justify-center overflow-hidden rounded-lg border bg-white',
-        className
-      )}
-      style={{ width: size, height: size, padding: Math.round(size * 0.09) }}>
+      style={[
+        styles.tile,
+        { borderColor: colors.border, width: size, height: size, padding: Math.round(size * 0.09) },
+        style,
+      ]}>
       {organisation.logo === null ? (
         <Text
           allowFontScaling={false}
-          style={{
-            color: portalTheme.light.primary.hex,
-            fontFamily: FONT_FAMILY.semibold,
-            fontSize: Math.round(size * 0.4),
-          }}>
+          style={[styles.initial, { fontSize: Math.round(size * 0.4) }]}>
           {initialOf(organisation.name)}
         </Text>
       ) : (
@@ -46,7 +55,7 @@ export function OrganisationAvatar({
           accessible={false}
           source={organisation.logo}
           resizeMode="contain"
-          style={{ width: '100%', height: '100%', borderRadius: 4 }}
+          style={styles.logo}
         />
       )}
     </View>

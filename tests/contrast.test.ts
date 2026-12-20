@@ -28,6 +28,13 @@ const PAIRS: [ThemeColor, ThemeColor, number][] = [
   ['primary', 'accent', TEXT],
   ['primary-foreground', 'primary', TEXT],
   ['secondary-foreground', 'secondary', TEXT],
+  ['popover-foreground', 'popover', TEXT],
+  ['accent-foreground', 'accent', TEXT],
+  // The keyboard focus outline on controls and reader menu items.
+  ['ring', 'background', NOT_TEXT],
+  ['ring', 'card', NOT_TEXT],
+  ['ring', 'popover', NOT_TEXT],
+  ['ring', 'accent', NOT_TEXT],
   // Red text is only ever drawn on a card, in an alert.
   ['destructive-foreground', 'card', TEXT],
   // The edge of an input, a checkbox, a radio button, a filter, and an unchecked switch.
@@ -101,8 +108,8 @@ describe('the sample nudges', () => {
   );
 
   it('would be caught using muted text on a muted background, which is 4.35 to 1', () => {
-    expect(
-      contrast(nudgeTokens.textColors.muted, nudgeTokens.backgrounds.muted)
-    ).toBeLessThan(TEXT);
+    expect(contrast(nudgeTokens.textColors.muted, nudgeTokens.backgrounds.muted)).toBeLessThan(
+      TEXT
+    );
   });
 });

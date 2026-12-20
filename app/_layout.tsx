@@ -1,13 +1,13 @@
-import '@/global.css';
-
 import { PortalHost } from '@rn-primitives/portal';
 import { useFonts } from 'expo-font';
 import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { useColorScheme } from 'react-native';
 
-import { NAV_THEME, useTheme } from '@/lib/theme';
+import { useSession } from '@/lib/session';
+import { NAV_THEME, resolveScheme, SchemeContext, THEME } from '@/lib/theme';
 import { FONT_FAMILY, FONT_FILES } from '@/lib/theme/fonts';
 
 export { ErrorBoundary } from 'expo-router';
@@ -16,7 +16,9 @@ export { ErrorBoundary } from 'expo-router';
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const { scheme, colors } = useTheme();
+  const { appearance } = useSession();
+  const scheme = resolveScheme(appearance, useColorScheme());
+  const colors = THEME[scheme];
   const [fontsLoaded, fontError] = useFonts(FONT_FILES);
   // If Inter cannot be read, the app still opens, in the phone's own font.
   const ready = fontsLoaded || fontError !== null;
@@ -32,22 +34,24 @@ export default function RootLayout() {
   }
 
   return (
-    <ThemeProvider value={NAV_THEME[scheme]}>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          contentStyle: { backgroundColor: colors.background },
-          headerBackButtonDisplayMode: 'minimal',
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: colors.background },
-          headerTintColor: colors.primary,
-          headerTitleStyle: { fontFamily: FONT_FAMILY.semibold, color: colors.foreground },
-        }}>
-        <Stack.Screen name="welcome" options={{ headerShown: false }} />
-        <Stack.Screen name="(app)" options={{ headerShown: false }} />
-        <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
-      </Stack>
-      <PortalHost />
-    </ThemeProvider>
+    <SchemeContext.Provider value={scheme}>
+      <ThemeProvider value={NAV_THEME[scheme]}>
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+        <Stack
+          screenOptions={{
+            contentStyle: { backgroundColor: colors.background },
+            headerBackButtonDisplayMode: 'minimal',
+            headerShadowVisible: false,
+            headerStyle: { backgroundColor: colors.background },
+            headerTintColor: colors.primary,
+            headerTitleStyle: { fontFamily: FONT_FAMILY.semibold, color: colors.foreground },
+          }}>
+          <Stack.Screen name="welcome" options={{ headerShown: false }} />
+          <Stack.Screen name="(app)" options={{ headerShown: false }} />
+          <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
+        </Stack>
+        <PortalHost />
+      </ThemeProvider>
+    </SchemeContext.Provider>
   );
 }

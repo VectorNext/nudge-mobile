@@ -1,13 +1,22 @@
 import { CircleAlert, SearchX, WifiOff } from 'lucide-react-native';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Empty } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { useConnection } from '@/lib/api/hooks';
 import type { ApiError } from '@/lib/api/types';
+import { radius, spacing } from '@/lib/theme';
+
+const styles = StyleSheet.create({
+  rows: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  row: { flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.lg },
+  tile: { width: 44, height: 44, borderRadius: radius.lg },
+  copy: { flex: 1, gap: spacing.sm, paddingVertical: spacing.xxs },
+});
 
 const OFFLINE_IN_DEMO =
   'This demo is set to behave as if there is no connection. Turn that off in Settings.';
@@ -22,16 +31,16 @@ export function LoadingRows({ rows = 4 }: { rows?: number }) {
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel="Loading"
-      className="gap-3 px-4 py-2">
+      style={styles.rows}>
       {Array.from({ length: rows }, (_, index) => (
-        <View key={index} className="bg-card border-border flex-row gap-3 rounded-xl border p-4">
-          <Skeleton className="size-11 rounded-lg" />
-          <View className="flex-1 gap-2 py-0.5">
-            <Skeleton className="h-4 w-2/5" />
-            <Skeleton className="h-4 w-4/5" />
-            <Skeleton className="h-4 w-3/5" />
+        <Card key={index} style={styles.row}>
+          <Skeleton style={styles.tile} />
+          <View style={styles.copy}>
+            <Skeleton style={{ width: '40%' }} />
+            <Skeleton style={{ width: '80%' }} />
+            <Skeleton style={{ width: '60%' }} />
           </View>
-        </View>
+        </Card>
       ))}
     </View>
   );

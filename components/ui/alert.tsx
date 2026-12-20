@@ -1,73 +1,65 @@
-import { Icon } from '@/components/ui/icon';
-import { Text, TextClassContext } from '@/components/ui/text';
-import { cn } from '@/lib/utils';
 import type { LucideIcon } from 'lucide-react-native';
-import * as React from 'react';
-import { View } from 'react-native';
+import { createContext, useContext } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-/**
- * A callout. It has `role="alert"`, so a screen reader announces it when it
- * appears. That suits an error. For a notice that is always on the screen,
- * pass `role="none"` so it is read in order and not interrupted with.
- *
- * Red text is `destructive-foreground`. `destructive` is a fill, and in the
- * dark theme it is too dark to read as text.
- */
-function Alert({
-  className,
-  variant,
-  children,
-  icon,
-  iconClassName,
-  ...props
-}: React.ComponentProps<typeof View> &
-  React.RefAttributes<View> & {
-    icon: LucideIcon;
-    variant?: 'default' | 'destructive';
-    iconClassName?: string;
-  }) {
+import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
+import { radius, spacing, typeScale, useTheme } from '@/lib/theme';
+import { FONT_FAMILY } from '@/lib/theme/fonts';
+
+type AlertProps = React.ComponentProps<typeof View> & {
+  icon: LucideIcon;
+  iconColor?: string;
+  variant?: 'default' | 'destructive';
+};
+const ErrorContext = createContext(false);
+
+const styles = StyleSheet.create({
+  notice: {
+    width: '100%',
+    flexDirection: 'row',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+  },
+  icon: { paddingTop: spacing.xxs },
+  copy: { flex: 1, gap: spacing.xs },
+  title: { fontFamily: FONT_FAMILY.medium },
+});
+
+/** Use role="none" for standing notices that shouldn't interrupt a screen reader. */
+export function Alert({ icon, iconColor, variant, children, style, ...props }: AlertProps) {
+  const { colors } = useTheme();
+  const error = variant === 'destructive';
   return (
-    <TextClassContext.Provider
-      value={cn(
-        'text-foreground text-sm',
-        variant === 'destructive' && 'text-destructive-foreground'
-      )}>
-      <View
-        role="alert"
-        className={cn(
-          'bg-card border-border w-full flex-row gap-3 rounded-lg border px-4 py-3',
-          className
-        )}
-        {...props}>
-        <View className="pt-0.5" aria-hidden>
-          <Icon
-            as={icon}
-            size={18}
-            className={cn(variant === 'destructive' && 'text-destructive-foreground', iconClassName)}
-          />
-        </View>
-        <View className="flex-1 gap-1">{children}</View>
-      </View>
-    </TextClassContext.Provider>
-  );
-}
-
-function AlertTitle({ className, ...props }: React.ComponentProps<typeof Text>) {
-  return <Text className={cn('font-medium', className)} {...props} />;
-}
-
-function AlertDescription({ className, ...props }: React.ComponentProps<typeof Text>) {
-  const textClass = React.useContext(TextClassContext);
-  return (
-    <Text
-      className={cn(
-        'text-muted-foreground text-sm',
-        textClass?.includes('text-destructive-foreground') && 'text-destructive-foreground',
-        className
-      )}
+    <View
+      role="alert"
       {...props}
-    />
+      style={[styles.notice, { backgroundColor: colors.card, borderColor: colors.border }, style]}>
+      <View style={styles.icon} aria-hidden>
+        <Icon
+          as={icon}
+          size={18}
+          color={iconColor ?? (error ? colors.destructiveForeground : colors.cardForeground)}
+        />
+      </View>
+      <ErrorContext.Provider value={error}>
+        <View style={styles.copy}>{children}</View>
+      </ErrorContext.Provider>
+    </View>
   );
 }
 
-export { Alert, AlertDescription, AlertTitle };
+export function AlertTitle({ style, ...props }: React.ComponentProps<typeof Text>) {
+  const { colors } = useTheme();
+  const color = useContext(ErrorContext) ? colors.destructiveForeground : colors.cardForeground;
+  return <Text {...props} style={[typeScale.sm, styles.title, { color }, style]} />;
+}
+
+export function AlertDescription({ style, ...props }: React.ComponentProps<typeof Text>) {
+  const { colors } = useTheme();
+  const color = useContext(ErrorContext) ? colors.destructiveForeground : colors.mutedForeground;
+  return <Text {...props} style={[typeScale.sm, { color }, style]} />;
+}

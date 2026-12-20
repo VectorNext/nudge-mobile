@@ -1,24 +1,13 @@
-import { cn } from '@/lib/utils';
-import { Platform, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-/**
- * A still placeholder on a phone. A pulse there would not follow the phone's
- * reduce motion setting. On the web it pulses unless reduced motion is asked for.
- */
-function Skeleton({
-  className,
-  ...props
-}: React.ComponentProps<typeof View> & React.RefAttributes<View>) {
-  return (
-    <View
-      className={cn(
-        'bg-accent rounded-md',
-        Platform.select({ web: 'animate-pulse motion-reduce:animate-none' }),
-        className
-      )}
-      {...props}
-    />
-  );
+import { radius, useTheme } from '@/lib/theme';
+
+const styles = StyleSheet.create({
+  bar: { height: 16, borderRadius: radius.md },
+});
+
+/** Still placeholders don't require motion to convey the loading state. */
+export function Skeleton({ style, ...props }: React.ComponentProps<typeof View>) {
+  const { colors } = useTheme();
+  return <View {...props} style={[styles.bar, { backgroundColor: colors.accent }, style]} />;
 }
-
-export { Skeleton };

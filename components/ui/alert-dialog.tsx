@@ -1,12 +1,22 @@
-import { buttonTextVariants, buttonVariants } from '@/components/ui/button';
-import { NativeOnlyAnimatedView } from '@/components/ui/native-only-animated-view';
-import { TextClassContext } from '@/components/ui/text';
-import { cn } from '@/lib/utils';
 import * as AlertDialogPrimitive from '@rn-primitives/alert-dialog';
+import { Slot } from '@rn-primitives/slot';
 import * as React from 'react';
-import { Platform, View, type ViewProps } from 'react-native';
+import {
+  Platform,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ViewProps,
+  type ViewStyle,
+} from 'react-native';
 import { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { FullWindowOverlay as RNFullWindowOverlay } from 'react-native-screens';
+
+import { Button } from '@/components/ui/button';
+import { NativeOnlyAnimatedView, useWebEntrance } from '@/components/ui/native-only-animated-view';
+import { TextStyleContext } from '@/components/ui/text';
+import { radius, spacing, typeScale, useTheme } from '@/lib/theme';
+import { FONT_FAMILY } from '@/lib/theme/fonts';
 
 const AlertDialog = AlertDialogPrimitive.Root;
 
@@ -15,31 +25,27 @@ const AlertDialogTrigger = AlertDialogPrimitive.Trigger;
 const AlertDialogPortal = AlertDialogPrimitive.Portal;
 
 const FullWindowOverlay = Platform.OS === 'ios' ? RNFullWindowOverlay : React.Fragment;
+const WIDE_SCREEN = 640;
 
 function AlertDialogOverlay({
-  className,
+  style,
   children,
   ...props
-}: Omit<React.ComponentProps<typeof AlertDialogPrimitive.Overlay>, 'asChild'> & {
-    children?: React.ReactNode;
-  }) {
+}: Omit<React.ComponentProps<typeof AlertDialogPrimitive.Overlay>, 'asChild'>) {
+  const entrance = useWebEntrance('fade');
+
   return (
     <FullWindowOverlay>
       <AlertDialogPrimitive.Overlay
-        className={cn(
-          'absolute bottom-0 left-0 right-0 top-0 z-50 flex items-center justify-center bg-black/50 p-2',
-          Platform.select({
-            web: 'animate-in fade-in-0 fixed',
-          }),
-          className
-        )}
         {...props}
+        style={[styles.overlay, entrance, style]}
         asChild={Platform.OS !== 'web'}>
         <NativeOnlyAnimatedView
           entering={FadeIn.duration(200).delay(50).reduceMotion(ReduceMotion.System)}
           exiting={FadeOut.duration(150).reduceMotion(ReduceMotion.System)}
+          accessible={false}
           as="Pressable">
-          <>{children}</>
+          {children}
         </NativeOnlyAnimatedView>
       </AlertDialogPrimitive.Overlay>
     </FullWindowOverlay>
@@ -47,101 +53,153 @@ function AlertDialogOverlay({
 }
 
 function AlertDialogContent({
-  className,
+  asChild,
+  children,
+  style,
   portalHost,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
-    portalHost?: string;
-  }) {
+  portalHost?: string;
+}) {
+  const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  const entrance = useWebEntrance('dialog');
+  const Content = asChild ? Slot : View;
+
   return (
     <AlertDialogPortal hostName={portalHost}>
       <AlertDialogOverlay>
-        <AlertDialogPrimitive.Content
-          className={cn(
-            'bg-card border-border z-50 flex w-full max-w-[calc(100%-2rem)] flex-col gap-4 rounded-xl border p-6 shadow-lg shadow-black/5 sm:max-w-lg',
-            Platform.select({
-              web: 'animate-in fade-in-0 zoom-in-95 duration-200',
-            }),
-            className
-          )}
-          {...props}
-        />
+        <AlertDialogPrimitive.Content {...props} asChild>
+          <Content
+            style={[
+              styles.content,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                maxWidth: width >= WIDE_SCREEN ? 512 : width - 2 * spacing.xxl,
+              },
+              entrance,
+              style,
+            ]}>
+            {children}
+          </Content>
+        </AlertDialogPrimitive.Content>
       </AlertDialogOverlay>
     </AlertDialogPortal>
   );
 }
 
-function AlertDialogHeader({ className, ...props }: ViewProps) {
+function AlertDialogHeader({ style, ...props }: ViewProps) {
+  const { width } = useWindowDimensions();
+
   return (
-    <TextClassContext.Provider value="text-center sm:text-left">
-      <View className={cn('flex flex-col gap-2', className)} {...props} />
-    </TextClassContext.Provider>
+    <TextStyleContext.Provider value={{ textAlign: width >= WIDE_SCREEN ? 'left' : 'center' }}>
+      <View {...props} style={[styles.header, style]} />
+    </TextStyleContext.Provider>
   );
 }
 
-function AlertDialogFooter({ className, ...props }: ViewProps) {
+function AlertDialogFooter({ style, ...props }: ViewProps) {
+  const { width } = useWindowDimensions();
   return (
-    <View
-      className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
-      {...props}
-    />
+    <View {...props} style={[styles.footer, width >= WIDE_SCREEN && styles.wideFooter, style]} />
   );
 }
 
+// The web primitives merge styles as objects, so flatten the text styles first.
 function AlertDialogTitle({
-  className,
+  style,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
+  const { colors } = useTheme();
+  const headerStyle = React.useContext(TextStyleContext);
+
   return (
     <AlertDialogPrimitive.Title
-      className={cn('text-foreground text-lg font-semibold', className)}
+      role="heading"
+      aria-level={2}
       {...props}
+      style={StyleSheet.flatten([headerStyle, styles.title, { color: colors.foreground }, style])}
     />
   );
 }
 
 function AlertDialogDescription({
-  className,
+  style,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
+  const { colors } = useTheme();
+  const headerStyle = React.useContext(TextStyleContext);
+
   return (
     <AlertDialogPrimitive.Description
-      className={cn('text-muted-foreground text-base font-normal', className)}
       {...props}
+      style={StyleSheet.flatten([
+        headerStyle,
+        styles.description,
+        { color: colors.mutedForeground },
+        style,
+      ])}
     />
   );
 }
 
 function AlertDialogAction({
-  className,
+  children,
+  style,
   variant = 'default',
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Action> & {
+}: Omit<React.ComponentProps<typeof AlertDialogPrimitive.Action>, 'asChild'> & {
   variant?: 'default' | 'destructive';
 }) {
   return (
-    <TextClassContext.Provider value={buttonTextVariants({ variant })}>
-      <AlertDialogPrimitive.Action
-        className={cn(buttonVariants({ variant }), className)}
-        {...props}
-      />
-    </TextClassContext.Provider>
+    <AlertDialogPrimitive.Action {...props} asChild>
+      <Button variant={variant} style={style}>
+        {children}
+      </Button>
+    </AlertDialogPrimitive.Action>
   );
 }
 
 function AlertDialogCancel({
-  className,
+  children,
+  style,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Cancel>) {
+}: Omit<React.ComponentProps<typeof AlertDialogPrimitive.Cancel>, 'asChild'>) {
   return (
-    <TextClassContext.Provider value={buttonTextVariants({ variant: 'outline' })}>
-      <AlertDialogPrimitive.Cancel
-        className={cn(buttonVariants({ variant: 'outline' }), className)}
-        {...props}
-      />
-    </TextClassContext.Provider>
+    <AlertDialogPrimitive.Cancel {...props} asChild>
+      <Button variant="outline" style={style}>
+        {children}
+      </Button>
+    </AlertDialogPrimitive.Cancel>
   );
 }
+
+const styles = StyleSheet.create({
+  overlay: {
+    ...StyleSheet.absoluteFill,
+    ...(Platform.OS === 'web' && ({ position: 'fixed' } as ViewStyle)),
+    zIndex: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    padding: spacing.sm,
+  },
+  content: {
+    zIndex: 50,
+    width: '100%',
+    gap: spacing.lg,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    padding: spacing.xxl,
+    boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -4px rgba(0, 0, 0, 0.05)',
+  },
+  header: { gap: spacing.sm },
+  footer: { flexDirection: 'column-reverse', gap: spacing.sm },
+  wideFooter: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end' },
+  title: { ...typeScale.lg, fontFamily: FONT_FAMILY.semibold },
+  description: { ...typeScale.base, fontFamily: FONT_FAMILY.regular },
+});
 
 export {
   AlertDialog,

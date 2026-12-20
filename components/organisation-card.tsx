@@ -1,16 +1,28 @@
 import { Link } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { OrganisationAvatar } from '@/components/organisation-avatar';
+import { CardRow } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import type { OrganisationSummary } from '@/lib/api/types';
 import { iconFor } from '@/lib/icons';
 import { categoryFor } from '@/lib/labels';
+import { spacing, useTheme } from '@/lib/theme';
+import { FONT_FAMILY } from '@/lib/theme/fonts';
+
+const styles = StyleSheet.create({
+  row: { alignItems: 'center' },
+  copy: { flex: 1, gap: spacing.xs },
+  name: { fontFamily: FONT_FAMILY.semibold },
+  category: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  label: { flex: 1 },
+});
 
 /** An organisation in a list. The whole card is one link to its page. */
 export function OrganisationCard({ organisation }: { organisation: OrganisationSummary }) {
+  const { colors } = useTheme();
   const category = categoryFor(organisation.category);
   const subscribed =
     organisation.subscribedChannelCount === 0
@@ -21,24 +33,28 @@ export function OrganisationCard({ organisation }: { organisation: OrganisationS
 
   return (
     <Link href={{ pathname: '/organisations/[slug]', params: { slug: organisation.slug } }} asChild>
-      <Pressable
+      <CardRow
         accessibilityLabel={[organisation.name, category.label, subscribed]
           .filter((part) => part !== null)
           .join('. ')}
-        className="bg-card border-border active:bg-accent flex-row items-center gap-3 rounded-xl border p-4">
+        style={styles.row}>
         <OrganisationAvatar organisation={organisation} size={52} />
-        <View className="flex-1 gap-1">
-          <Text className="font-semibold">{organisation.name}</Text>
-          <View className="flex-row items-center gap-1.5">
-            <Icon as={iconFor(category.icon)} size={14} className="text-muted-foreground" />
-            <Text className="text-muted-foreground flex-1 text-sm">{category.label}</Text>
+        <View style={styles.copy}>
+          <Text style={styles.name}>{organisation.name}</Text>
+          <View style={styles.category}>
+            <Icon as={iconFor(category.icon)} size={14} color={colors.mutedForeground} />
+            <Text variant="muted" style={styles.label}>
+              {category.label}
+            </Text>
           </View>
           {subscribed === null ? null : (
-            <Text className="text-primary text-sm font-medium">{subscribed}</Text>
+            <Text variant="small" style={{ color: colors.primary }}>
+              {subscribed}
+            </Text>
           )}
         </View>
-        <Icon as={ChevronRight} size={20} className="text-muted-foreground" />
-      </Pressable>
+        <Icon as={ChevronRight} size={20} color={colors.mutedForeground} />
+      </CardRow>
     </Link>
   );
 }

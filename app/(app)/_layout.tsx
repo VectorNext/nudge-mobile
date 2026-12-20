@@ -6,7 +6,7 @@ import { useTheme } from '@/lib/theme';
 import { FONT_FAMILY } from '@/lib/theme/fonts';
 
 // A screen opened from a link has the tabs beneath it, so Back leads somewhere.
-export const unstable_settings = { initialRouteName: '(tabs)' };
+export const unstable_settings = { anchor: '(tabs)' };
 
 /**
  * Everything past the welcome screen.

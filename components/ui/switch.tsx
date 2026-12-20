@@ -1,6 +1,25 @@
-import { cn } from '@/lib/utils';
 import * as SwitchPrimitives from '@rn-primitives/switch';
-import { Platform } from 'react-native';
+import { I18nManager, StyleSheet } from 'react-native';
+import Animated, { ReduceMotion, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+
+import { usePressableControl } from '@/components/ui/input';
+import { radius, spacing, useTheme } from '@/lib/theme';
+
+const styles = StyleSheet.create({
+  track: {
+    width: 56,
+    height: 32,
+    flexShrink: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    paddingHorizontal: spacing.xxs,
+    boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
+  },
+  thumb: { width: 28, height: 28, borderRadius: radius.full, pointerEvents: 'none' },
+});
 
 /**
  * Sized like a native switch: 56 by 32, reaching 48 tall with the hit slop.
@@ -8,34 +27,27 @@ import { Platform } from 'react-native';
  * shows the state, so it does not depend on colour, and both tracks are dark
  * enough to be seen against a card.
  */
-function Switch({
-  className,
-  ...props
-}: React.ComponentProps<typeof SwitchPrimitives.Root>) {
+export function Switch(props: React.ComponentProps<typeof SwitchPrimitives.Root>) {
+  const { colors } = useTheme();
+  const control = usePressableControl(props, [
+    styles.track,
+    { backgroundColor: props.checked ? colors.primary : colors.mutedForeground },
+  ]);
+  const offset = props.checked ? (I18nManager.isRTL ? -22 : 22) : 0;
+  const position = useAnimatedStyle(
+    () => ({
+      transform: [
+        { translateX: withTiming(offset, { duration: 150, reduceMotion: ReduceMotion.System }) },
+      ],
+    }),
+    [offset]
+  );
+
   return (
-    <SwitchPrimitives.Root
-      className={cn(
-        'flex h-8 w-14 shrink-0 flex-row items-center rounded-full border border-transparent px-0.5 shadow-sm shadow-black/5',
-        Platform.select({
-          web: 'focus-visible:border-ring focus-visible:ring-ring/50 peer inline-flex outline-none transition-all focus-visible:ring-[3px] disabled:cursor-not-allowed',
-        }),
-        props.checked ? 'bg-primary' : 'bg-muted-foreground',
-        props.disabled && 'opacity-50',
-        className
-      )}
-      hitSlop={8}
-      {...props}>
-      <SwitchPrimitives.Thumb
-        className={cn(
-          'bg-background size-7 rounded-full transition-transform',
-          Platform.select({
-            web: 'pointer-events-none block ring-0',
-          }),
-          props.checked ? 'translate-x-[22px]' : 'translate-x-0'
-        )}
-      />
+    <SwitchPrimitives.Root hitSlop={8} {...props} {...control}>
+      <SwitchPrimitives.Thumb asChild>
+        <Animated.View style={[styles.thumb, { backgroundColor: colors.background }, position]} />
+      </SwitchPrimitives.Thumb>
     </SwitchPrimitives.Root>
   );
 }
-
-export { Switch };

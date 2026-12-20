@@ -1,7 +1,7 @@
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { CircleCheck, CircleSlash, Share2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { AccessibilityInfo, ScrollView, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OrganisationAvatar } from '@/components/organisation-avatar';
@@ -18,6 +18,7 @@ import { useResource } from '@/lib/api/hooks';
 import { type Answers, ApiError, type JoinChannel } from '@/lib/api/types';
 import { formatRelayDisclosure } from '@/lib/format';
 import { iconFor } from '@/lib/icons';
+import { radius, spacing, useTheme } from '@/lib/theme';
 
 /**
  * What a join link, a QR code, or a channel on an organisation's page leads
@@ -26,8 +27,11 @@ import { iconFor } from '@/lib/icons';
  */
 export default function JoinChannelScreen() {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const { slug, channel: channelId } = useLocalSearchParams<{ slug: string; channel: string }>();
-  const join = useResource(`join:${slug}:${channelId}`, (api) => api.getJoinChannel(slug, channelId));
+  const join = useResource(`join:${slug}:${channelId}`, (api) =>
+    api.getJoinChannel(slug, channelId)
+  );
 
   const { data, error } = join;
 
@@ -37,32 +41,35 @@ export default function JoinChannelScreen() {
     }
 
     return (
-      <View className="bg-background flex-1 pt-4">
-        {error === undefined ? <LoadingRows rows={2} /> : <ErrorState error={error} onRetry={join.reload} />}
+      <View style={[styles.screen, styles.loading, { backgroundColor: colors.background }]}>
+        {error === undefined ? (
+          <LoadingRows rows={2} />
+        ) : (
+          <ErrorState error={error} onRetry={join.reload} />
+        )}
       </View>
     );
   }
 
   return (
     <ScrollView
-      className="bg-background flex-1"
-      contentContainerClassName="gap-5 px-4 pt-4"
-      contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-      <View className="gap-4">
-        <View className="flex-row items-center gap-3">
+      style={[styles.screen, { backgroundColor: colors.background }]}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}>
+      <View style={styles.header}>
+        <View style={styles.identities}>
           <OrganisationAvatar organisation={data.organisation} size={52} />
-          <View aria-hidden className="bg-accent size-11 items-center justify-center rounded-full">
-            <Icon as={iconFor(data.channel.icon)} size={20} className="text-primary" />
+          <View aria-hidden style={[styles.channelIcon, { backgroundColor: colors.accent }]}>
+            <Icon as={iconFor(data.channel.icon)} size={20} color={colors.primary} />
           </View>
         </View>
-        <View className="gap-2">
-          <Text variant="h2" aria-level="1">
+        <View style={styles.heading}>
+          <Text variant="h2" aria-level={1}>
             {data.channel.subscribed
               ? `You are subscribed to ${data.channel.name} from ${data.organisation.name}`
               : `Subscribe to ${data.channel.name} from ${data.organisation.name}`}
           </Text>
           {data.channel.description === null ? null : (
-            <Text className="text-muted-foreground">{data.channel.description}</Text>
+            <Text style={{ color: colors.mutedForeground }}>{data.channel.description}</Text>
           )}
         </View>
       </View>
@@ -83,6 +90,7 @@ export default function JoinChannelScreen() {
 }
 
 function Subscribe({ join }: { join: JoinChannel }) {
+  const { colors } = useTheme();
   const [answers, setAnswers] = useState<Answers>({});
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<ApiError | null>(null);
@@ -95,7 +103,9 @@ function Subscribe({ join }: { join: JoinChannel }) {
       await api.subscribe(join.channel.id, answers);
     } catch (error) {
       setFailure(
-        error instanceof ApiError ? error : new ApiError('unexpected', 'Nothing was changed. Try again.')
+        error instanceof ApiError
+          ? error
+          : new ApiError('unexpected', 'Nothing was changed. Try again.')
       );
       setSubmitting(false);
 
@@ -109,12 +119,12 @@ function Subscribe({ join }: { join: JoinChannel }) {
   return (
     <>
       {join.questions.length === 0 ? null : (
-        <View className="gap-3">
-          <View className="gap-1">
-            <Text variant="h3" aria-level="2">
+        <View style={styles.questions}>
+          <View style={styles.questionsHeader}>
+            <Text variant="h3" aria-level={2}>
               {join.questions.length === 1 ? 'One optional question' : 'Optional questions'}
             </Text>
-            <Text className="text-muted-foreground">
+            <Text style={{ color: colors.mutedForeground }}>
               {join.organisation.name} uses answers to send people what suits them. It sees how many
               people gave each answer, not who. Skip anything you like.
             </Text>
@@ -124,7 +134,9 @@ function Subscribe({ join }: { join: JoinChannel }) {
               key={question.id}
               question={question}
               chosen={answers[question.id] ?? []}
-              onChange={(chosen) => setAnswers((current) => ({ ...current, [question.id]: chosen }))}
+              onChange={(chosen) =>
+                setAnswers((current) => ({ ...current, [question.id]: chosen }))
+              }
             />
           ))}
         </View>
@@ -140,11 +152,11 @@ function Subscribe({ join }: { join: JoinChannel }) {
         </Alert>
       ) : null}
 
-      <View className="gap-3">
+      <View style={styles.actions}>
         <Button size="lg" disabled={submitting} aria-busy={submitting} onPress={subscribe}>
           <Text>{submitting ? 'Subscribing…' : `Subscribe to ${join.channel.name}`}</Text>
         </Button>
-        <Text className="text-muted-foreground text-center text-sm">
+        <Text variant="muted" style={styles.subscriptionNote}>
           You subscribe to this channel only, and can leave at any time. Notifications stay off
           until you turn them on in Subscriptions.
         </Text>
@@ -154,9 +166,11 @@ function Subscribe({ join }: { join: JoinChannel }) {
 }
 
 function Subscribed({ join }: { join: JoinChannel }) {
+  const { colors } = useTheme();
+
   return (
-    <View className="gap-3">
-      <Alert icon={CircleCheck} role="none" iconClassName="text-primary">
+    <View style={styles.actions}>
+      <Alert icon={CircleCheck} role="none" iconColor={colors.primary}>
         <AlertTitle>Its nudges arrive in your inbox</AlertTitle>
         <AlertDescription>
           Notifications for this channel are chosen in Subscriptions.
@@ -172,13 +186,15 @@ function Subscribed({ join }: { join: JoinChannel }) {
 
 /** A paused channel, a channel that was deleted, or a link that was never right. */
 function Unavailable({ slug }: { slug: string }) {
+  const { colors } = useTheme();
+
   return (
-    <View className="bg-background flex-1 justify-center">
+    <View style={[styles.screen, styles.unavailable, { backgroundColor: colors.background }]}>
       <Empty
         icon={CircleSlash}
         title="This channel is not available"
         description="It may be paused, or the link may be out of date. You have not been subscribed to anything.">
-        <View className="gap-2 self-stretch">
+        <View style={styles.unavailableActions}>
           <Link href={{ pathname: '/organisations/[slug]', params: { slug } }} replace asChild>
             <Button>
               <Text>See the organisation’s channels</Text>
@@ -192,3 +208,25 @@ function Unavailable({ slug }: { slug: string }) {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  loading: { paddingTop: spacing.lg },
+  content: { gap: spacing.xl, paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
+  header: { gap: spacing.lg },
+  identities: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  channelIcon: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+  },
+  heading: { gap: spacing.sm },
+  questions: { gap: spacing.md },
+  questionsHeader: { gap: spacing.xs },
+  actions: { gap: spacing.md },
+  subscriptionNote: { textAlign: 'center' },
+  unavailable: { justifyContent: 'center' },
+  unavailableActions: { gap: spacing.sm, alignSelf: 'stretch' },
+});

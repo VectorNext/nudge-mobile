@@ -3,8 +3,7 @@
  *
  * Each weight and style is a separate file with its own family name, so text
  * names the file it wants. Asking a phone for `fontWeight: '600'` inside one
- * family is unreliable: Android draws a fake bold instead. The weight classes
- * in tailwind.config.js use these same names.
+ * family is unreliable: Android draws a fake bold instead.
  *
  * The portal loads 400, 500, and 600. The app adds 700 and the italics because
  * the nudge tokens ask for 700 headings and a paragraph can be bold or italic.

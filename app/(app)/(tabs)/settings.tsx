@@ -1,6 +1,6 @@
 import { Monitor, Moon, Sun } from 'lucide-react-native';
 import { useState } from 'react';
-import { AccessibilityInfo, ScrollView, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
 
 import { TabScreen } from '@/components/screen';
 import { ErrorNotice } from '@/components/states';
@@ -16,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { SwitchRow } from '@/components/ui/option';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
@@ -30,14 +31,21 @@ import {
   setNotifications,
   useSession,
 } from '@/lib/session';
+import { spacing, typeScale, useTheme } from '@/lib/theme';
+import { FONT_FAMILY } from '@/lib/theme/fonts';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const { colors } = useTheme();
+
   return (
-    <View className="gap-2">
-      <Text variant="h4" aria-level="2" className="text-muted-foreground px-1 text-sm">
+    <View style={styles.section}>
+      <Text
+        variant="h4"
+        aria-level={2}
+        style={[styles.sectionTitle, { color: colors.mutedForeground }]}>
         {title}
       </Text>
-      <View className="bg-card border-border gap-3 rounded-xl border p-4">{children}</View>
+      <Card style={styles.card}>{children}</Card>
     </View>
   );
 }
@@ -67,7 +75,9 @@ function Answers() {
       AccessibilityInfo.announceForAccessibility('Your answers were removed');
     } catch (error) {
       setFailure(
-        error instanceof ApiError ? error : new ApiError('unexpected', 'Nothing was changed. Try again.')
+        error instanceof ApiError
+          ? error
+          : new ApiError('unexpected', 'Nothing was changed. Try again.')
       );
     } finally {
       setClearing(false);
@@ -75,10 +85,10 @@ function Answers() {
   };
 
   return (
-    <View className="gap-3">
-      <View className="gap-1">
-        <Text className="font-medium">Your answers</Text>
-        <Text className="text-muted-foreground text-sm">
+    <View style={styles.answers}>
+      <View style={styles.detail}>
+        <Text style={styles.detailTitle}>Your answers</Text>
+        <Text variant="muted">
           {answers.data === undefined
             ? 'Answers you give when you subscribe are listed here.'
             : count === 0
@@ -104,7 +114,7 @@ export default function SettingsScreen() {
 
   return (
     <TabScreen title="Settings">
-      <ScrollView contentContainerClassName="gap-6 px-4 pb-8 pt-1">
+      <ScrollView contentContainerStyle={styles.content}>
         <Section title="Appearance">
           <ToggleGroup
             type="single"
@@ -128,7 +138,7 @@ export default function SettingsScreen() {
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-          <Text className="text-muted-foreground text-sm">
+          <Text variant="muted">
             System follows your phone’s light or dark setting. A nudge keeps the colours its author
             chose in both.
           </Text>
@@ -142,35 +152,35 @@ export default function SettingsScreen() {
             onCheckedChange={setNotifications}
           />
           <Separator />
-          <Text className="text-muted-foreground text-sm">
-            Each channel has its own choice in Subscriptions. Subscribing never turns
-            notifications on.
+          <Text variant="muted">
+            Each channel has its own choice in Subscriptions. Subscribing never turns notifications
+            on.
           </Text>
         </Section>
 
         <Section title="Privacy">
-          <View className="gap-1">
-            <Text className="font-medium">No account</Text>
-            <Text className="text-muted-foreground text-sm">
+          <View style={styles.detail}>
+            <Text style={styles.detailTitle}>No account</Text>
+            <Text variant="muted">
               Nudge never asks for your name, email address, phone number, or a password.
             </Text>
           </View>
           <Separator />
           <Answers />
           <Separator />
-          <View className="gap-1">
-            <Text className="font-medium">Details about you</Text>
-            <Text className="text-muted-foreground text-sm">
-              The full app will let you add optional details, such as a postcode or a year of
-              birth, and take them back. This demo does not ask for any.
+          <View style={styles.detail}>
+            <Text style={styles.detailTitle}>Details about you</Text>
+            <Text variant="muted">
+              The full app will let you add optional details, such as a postcode or a year of birth,
+              and take them back. This demo does not ask for any.
             </Text>
           </View>
           <Separator />
-          <View className="gap-1">
-            <Text className="font-medium">Kept on this phone</Text>
-            <Text className="text-muted-foreground text-sm">
-              In the full app your subscriptions live on this phone. If you delete Nudge or lose
-              the phone, they are lost and cannot be recovered yet.
+          <View style={styles.detail}>
+            <Text style={styles.detailTitle}>Kept on this phone</Text>
+            <Text variant="muted">
+              In the full app your subscriptions live on this phone. If you delete Nudge or lose the
+              phone, they are lost and cannot be recovered yet.
             </Text>
           </View>
         </Section>
@@ -183,7 +193,7 @@ export default function SettingsScreen() {
             onCheckedChange={(offline) => api.setConnection(offline ? 'offline' : 'online')}
           />
           <Separator />
-          <Text className="text-muted-foreground text-sm">
+          <Text variant="muted">
             Everything here is sample data held in memory. It starts again when the app reloads.
           </Text>
           <AlertDialog>
@@ -216,3 +226,18 @@ export default function SettingsScreen() {
     </TabScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  content: {
+    gap: spacing.xxl,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.xxxl,
+  },
+  section: { gap: spacing.sm },
+  sectionTitle: { ...typeScale.sm, paddingHorizontal: spacing.xs },
+  card: { gap: spacing.md, paddingHorizontal: spacing.lg },
+  answers: { gap: spacing.md },
+  detail: { gap: spacing.xs },
+  detailTitle: { fontFamily: FONT_FAMILY.medium },
+});

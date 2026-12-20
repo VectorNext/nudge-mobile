@@ -1,7 +1,14 @@
 import { Link } from 'expo-router';
 import { Inbox, RefreshCw } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, FlatList, RefreshControl, ScrollView, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  FlatList,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import { InboxRow } from '@/components/inbox-row';
 import { TabScreen } from '@/components/screen';
@@ -14,7 +21,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useResource } from '@/lib/api/hooks';
 import type { NudgeType } from '@/lib/api/types';
 import { NUDGE_TYPE_FILTERS } from '@/lib/labels';
-import { useTheme } from '@/lib/theme';
+import { spacing, useTheme } from '@/lib/theme';
 
 const ALL = 'all';
 
@@ -71,7 +78,11 @@ export default function InboxScreen() {
   if (data === undefined) {
     return (
       <TabScreen title="Inbox">
-        {error === undefined ? <LoadingRows /> : <ErrorState error={error} onRetry={inbox.reload} />}
+        {error === undefined ? (
+          <LoadingRows />
+        ) : (
+          <ErrorState error={error} onRetry={inbox.reload} />
+        )}
       </TabScreen>
     );
   }
@@ -79,9 +90,9 @@ export default function InboxScreen() {
   if (data.length === 0) {
     return (
       <TabScreen title="Inbox" action={refreshButton}>
-        <ScrollView contentContainerClassName="grow justify-center" refreshControl={refreshControl}>
+        <ScrollView contentContainerStyle={styles.emptyContent} refreshControl={refreshControl}>
           {error === undefined ? null : (
-            <View className="px-4">
+            <View style={styles.refreshError}>
               <ErrorNotice error={error} action="The inbox could not be refreshed" />
             </View>
           )}
@@ -101,7 +112,9 @@ export default function InboxScreen() {
   }
 
   const shown = filter === ALL ? data : data.filter((item) => item.types.includes(filter));
-  const filterLabel = NUDGE_TYPE_FILTERS.find((entry) => entry.type === filter)?.label.toLowerCase();
+  const filterLabel = NUDGE_TYPE_FILTERS.find(
+    (entry) => entry.type === filter
+  )?.label.toLowerCase();
   const now = new Date();
 
   return (
@@ -111,14 +124,14 @@ export default function InboxScreen() {
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <InboxRow item={item} now={now} />}
         refreshControl={refreshControl}
-        contentContainerClassName="gap-3 px-4 pb-6"
+        contentContainerStyle={styles.inbox}
         ListHeaderComponent={
-          <View className="gap-3">
+          <View style={styles.header}>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              className="-mx-4"
-              contentContainerClassName="px-4 py-1">
+              style={styles.filterScroller}
+              contentContainerStyle={styles.filters}>
               <ToggleGroup
                 type="single"
                 variant="outline"
@@ -152,3 +165,12 @@ export default function InboxScreen() {
     </TabScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  emptyContent: { flexGrow: 1, justifyContent: 'center' },
+  refreshError: { paddingHorizontal: spacing.lg },
+  inbox: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
+  header: { gap: spacing.md },
+  filterScroller: { marginHorizontal: -spacing.lg },
+  filters: { paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
+});

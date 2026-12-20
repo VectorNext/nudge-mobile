@@ -1,6 +1,13 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { FlaskConical, Link2, ListChecks, type LucideIcon, Smartphone, UserX } from 'lucide-react-native';
-import { ScrollView, View } from 'react-native';
+import {
+  FlaskConical,
+  Link2,
+  ListChecks,
+  type LucideIcon,
+  Smartphone,
+  UserX,
+} from 'lucide-react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NudgeMark } from '@/components/nudge-mark';
@@ -11,19 +18,21 @@ import { Text } from '@/components/ui/text';
 import { SAMPLE_JOIN_LINK } from '@/lib/api/demo/fixtures';
 import { joinRoute, joinTarget, parseJoinLink } from '@/lib/join-link';
 import { start, useSession } from '@/lib/session';
-import { useTheme } from '@/lib/theme';
+import { radius, spacing, useTheme } from '@/lib/theme';
 
 function Point({ icon, title, children }: { icon: LucideIcon; title: string; children: string }) {
+  const { colors } = useTheme();
+
   return (
-    <View className="flex-row gap-4">
-      <View aria-hidden className="bg-accent size-11 items-center justify-center rounded-full">
-        <Icon as={icon} size={20} className="text-primary" />
+    <View style={styles.point}>
+      <View aria-hidden style={[styles.pointIcon, { backgroundColor: colors.accent }]}>
+        <Icon as={icon} size={20} color={colors.primary} />
       </View>
-      <View className="flex-1 gap-0.5">
-        <Text variant="h4" aria-level="2">
+      <View style={styles.pointCopy}>
+        <Text variant="h4" aria-level={2}>
           {title}
         </Text>
-        <Text className="text-muted-foreground">{children}</Text>
+        <Text style={{ color: colors.mutedForeground }}>{children}</Text>
       </View>
     </View>
   );
@@ -67,17 +76,17 @@ export default function WelcomeScreen() {
 
   return (
     <ScrollView
-      className="bg-background flex-1"
-      contentContainerClassName="grow justify-between gap-10 px-6"
-      contentContainerStyle={{ paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24 }}>
-      <View className="gap-8">
-        <View className="gap-5">
-          <View
-            aria-hidden
-            className="bg-primary size-16 items-center justify-center rounded-2xl">
+      style={[styles.screen, { backgroundColor: colors.background }]}
+      contentContainerStyle={[
+        styles.content,
+        { paddingTop: insets.top + spacing.xxxl, paddingBottom: insets.bottom + spacing.xxl },
+      ]}>
+      <View style={styles.introduction}>
+        <View style={styles.header}>
+          <View aria-hidden style={[styles.mark, { backgroundColor: colors.primary }]}>
             <NudgeMark size={36} color={colors.primaryForeground} />
           </View>
-          <View className="gap-2">
+          <View style={styles.heading}>
             <Text variant="h1">Welcome to Nudge</Text>
             <Text variant="lead">
               Updates from your club, council, school, or parish, in one inbox.
@@ -85,7 +94,7 @@ export default function WelcomeScreen() {
           </View>
         </View>
 
-        <View className="gap-5">
+        <View style={styles.points}>
           <Point icon={UserX} title="No account">
             Nudge never asks for your name, email address, phone number, or a password.
           </Point>
@@ -116,16 +125,47 @@ export default function WelcomeScreen() {
         ) : null}
       </View>
 
-      <View className="gap-3">
+      <View style={styles.actions}>
         <Button size="lg" onPress={begin}>
           <Text>{target === null ? 'Get started' : 'Continue to the channel'}</Text>
         </Button>
         {target === null ? (
           <Button variant="ghost" onPress={openSampleLink}>
-            <Text className="text-primary">Arrive from a sample join link</Text>
+            <Text style={{ color: colors.primary }}>Arrive from a sample join link</Text>
           </Button>
         ) : null}
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  content: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    gap: 40,
+    paddingHorizontal: spacing.xxl,
+  },
+  introduction: { gap: spacing.xxxl },
+  header: { gap: spacing.xl },
+  mark: {
+    width: 64,
+    height: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.xxl,
+  },
+  heading: { gap: spacing.sm },
+  points: { gap: spacing.xl },
+  point: { flexDirection: 'row', gap: spacing.lg },
+  pointIcon: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+  },
+  pointCopy: { flex: 1, gap: spacing.xxs },
+  actions: { gap: spacing.md },
+});

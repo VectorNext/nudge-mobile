@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { QrCode } from 'lucide-react-native';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,6 +8,12 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { PAUSED_JOIN_LINK, SAMPLE_JOIN_LINK } from '@/lib/api/demo/fixtures';
 import { joinRoute, parseJoinLink } from '@/lib/join-link';
+import { spacing, useTheme } from '@/lib/theme';
+
+const styles = StyleSheet.create({
+  heading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  links: { gap: spacing.sm },
+});
 
 /**
  * Stands in for scanning a QR code. The prototype does not use the camera and
@@ -16,6 +22,7 @@ import { joinRoute, parseJoinLink } from '@/lib/join-link';
  * decide on.
  */
 export function SampleJoinLinks() {
+  const { colors } = useTheme();
   const open = (link: string) => {
     const target = parseJoinLink(link);
 
@@ -27,8 +34,8 @@ export function SampleJoinLinks() {
   return (
     <Card>
       <CardHeader>
-        <View className="flex-row items-center gap-2">
-          <Icon as={QrCode} size={18} className="text-primary" />
+        <View style={styles.heading}>
+          <Icon as={QrCode} size={18} color={colors.primary} />
           <CardTitle>Have a QR code or a link?</CardTitle>
         </View>
         <CardDescription>
@@ -36,7 +43,7 @@ export function SampleJoinLinks() {
           the camera, so these sample links stand in for a scan.
         </CardDescription>
       </CardHeader>
-      <CardContent className="gap-2">
+      <CardContent style={styles.links}>
         <Button variant="outline" onPress={() => open(SAMPLE_JOIN_LINK)}>
           <Text>Open a link to Fixtures</Text>
         </Button>

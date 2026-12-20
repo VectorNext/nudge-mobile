@@ -1,81 +1,54 @@
-import { cn } from '@/lib/utils';
 import { Slot } from '@rn-primitives/slot';
-import { cva, type VariantProps } from 'class-variance-authority';
-import * as React from 'react';
-import { Platform, Text as RNText, type Role } from 'react-native';
+import { createContext, useContext } from 'react';
+import { StyleSheet, Text as NativeText, type TextStyle } from 'react-native';
 
-/**
- * Every weight class names an Inter file, and `font-normal` is the base, so
- * text drawn with this component is always Inter. See tailwind.config.js.
- * Sizes follow the phone's text size setting. Nothing here fixes a height.
- */
-const textVariants = cva(
-  cn(
-    'text-foreground text-base font-normal',
-    Platform.select({
-      web: 'select-text',
-    })
-  ),
-  {
-    variants: {
-      variant: {
-        default: '',
-        h1: 'text-3xl font-semibold tracking-tight',
-        h2: 'text-2xl font-semibold tracking-tight',
-        h3: 'text-xl font-semibold tracking-tight',
-        h4: 'text-base font-semibold',
-        lead: 'text-muted-foreground text-lg',
-        large: 'text-lg font-semibold',
-        small: 'text-sm font-medium',
-        muted: 'text-muted-foreground text-sm',
-      },
-    },
-    defaultVariants: {
-      variant: 'default',
-    },
-  }
-);
+import { typeScale, useTheme } from '@/lib/theme';
+import { FONT_FAMILY } from '@/lib/theme/fonts';
 
-type TextVariantProps = VariantProps<typeof textVariants>;
+// A button or filter supplies its label and icon colour together.
+export const TextStyleContext = createContext<TextStyle | undefined>(undefined);
 
-type TextVariant = NonNullable<TextVariantProps['variant']>;
+const styles = StyleSheet.create({
+  default: { ...typeScale.base, fontFamily: FONT_FAMILY.regular },
+  h1: { ...typeScale.xxxl, fontFamily: FONT_FAMILY.semibold, letterSpacing: -0.75 },
+  h2: { ...typeScale.xxl, fontFamily: FONT_FAMILY.semibold, letterSpacing: -0.6 },
+  h3: { ...typeScale.xl, fontFamily: FONT_FAMILY.semibold, letterSpacing: -0.5 },
+  h4: { ...typeScale.base, fontFamily: FONT_FAMILY.semibold },
+  lead: typeScale.lg,
+  large: { ...typeScale.lg, fontFamily: FONT_FAMILY.semibold },
+  small: { ...typeScale.sm, fontFamily: FONT_FAMILY.medium },
+  muted: typeScale.sm,
+});
 
-const ROLE: Partial<Record<TextVariant, Role>> = {
-  h1: 'heading',
-  h2: 'heading',
-  h3: 'heading',
-  h4: 'heading',
+type Variant = keyof typeof styles;
+const levels: Partial<Record<Variant, number>> = { h1: 1, h2: 2, h3: 3, h4: 4 };
+
+type TextProps = React.ComponentProps<typeof NativeText> & {
+  variant?: Variant;
+  asChild?: boolean;
+  'aria-level'?: number;
 };
 
-const ARIA_LEVEL: Partial<Record<TextVariant, string>> = {
-  h1: '1',
-  h2: '2',
-  h3: '3',
-  h4: '4',
-};
+export function Text({ asChild, variant = 'default', style, ...props }: TextProps) {
+  const { colors } = useTheme();
+  const inherited = useContext(TextStyleContext);
+  const Component = asChild ? Slot : NativeText;
+  const level = levels[variant];
+  const muted = variant === 'lead' || variant === 'muted';
 
-const TextClassContext = React.createContext<string | undefined>(undefined);
-
-function Text({
-  className,
-  asChild = false,
-  variant = 'default',
-  ...props
-}: React.ComponentProps<typeof RNText> &
-  React.RefAttributes<typeof RNText> &
-  TextVariantProps & {
-    asChild?: boolean;
-  }) {
-  const textClass = React.useContext(TextClassContext);
-  const Component = asChild ? Slot : RNText;
   return (
     <Component
-      className={cn(textVariants({ variant }), textClass, className)}
-      role={variant ? ROLE[variant] : undefined}
-      aria-level={variant ? ARIA_LEVEL[variant] : undefined}
+      role={level ? 'heading' : undefined}
+      aria-level={level}
       {...props}
+      style={[
+        styles.default,
+        { color: colors.foreground },
+        inherited,
+        variant !== 'default' && styles[variant],
+        muted && { color: colors.mutedForeground },
+        style,
+      ]}
     />
   );
 }
-
-export { Text, TextClassContext };

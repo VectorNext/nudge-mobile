@@ -18,7 +18,7 @@ This is a target, not a result. The app is a prototype. It has not been audited,
 ### Text size
 
 - Text follows the phone's text size. Do not set `allowFontScaling={false}` or `maxFontSizeMultiplier` on text a person reads. The one exception is the initial inside a logo tile, which is decoration.
-- Give a control a minimum height, never a fixed one, so it grows with its text. `min-h-12` is the usual one.
+- Give a control a minimum height, never a fixed one, so it grows with its text. Use `minHeight: 48` in its `StyleSheet` as a starting point.
 - Do not cut off text that a person needs. A nudge's title in the inbox is shown in full. The preview under it is cut at two lines, because the whole nudge is one tap away.
 - A row of filters scrolls sideways. Nothing else on a screen should.
 
@@ -31,9 +31,9 @@ This is a target, not a result. The app is a prototype. It has not been audited,
 
 ### Colour and contrast
 
-- Use the theme classes. They come from the portal's palette through `npm run tokens:sync`, so a fix is made once, in the portal.
+- Use `useTheme().colors` from `lib/theme` for the current appearance. System follows the phone; Light and Dark override it. `npm run tokens:sync` copies the portal palette into `tokens/portal-theme.json`, so a fix is made once, in the portal.
 - Text is 4.5:1 against what is behind it. The edge of an input, a checkbox, a radio button, a filter, and a switch is 3:1. `tests/contrast.test.ts` lists the pairs the app draws and fails when a palette change breaks one. Add a pair there when a component draws a new one.
-- Red text is `text-destructive-foreground`, and only on a card, inside an alert. `destructive` is a fill: white text on it is for the button that confirms a destructive action. A button that opens a confirmation uses the usual text colour.
+- Red text is `colors.destructiveForeground`, and only on a card, inside an alert. `colors.destructive` is a fill: white text on it is for the button that confirms a destructive action. A button that opens a confirmation uses the usual text colour.
 - The border of a card and of an outline button is decoration. It is about 1.3:1, so never rely on it to show a state.
 - Never show a state by colour alone. Add text or an icon.
 - A nudge keeps the colours its author chose in the light and the dark theme. The screen a nudge is read on is white in both.
@@ -90,7 +90,7 @@ This is a target, not a result. The app is a prototype. It has not been audited,
 `npm run check` runs these.
 
 - `tests/contrast.test.ts`: the theme pairs in both themes, and the text in every sample nudge.
-- `tests/tokens.test.js` and `npm run tokens:check`: the app's palette and nudge tokens match the portal's.
+- `tests/tokens.test.js` and `npm run tokens:check`: native colours and radii, appearance overrides, and whether the theme, nudge tokens and schema match the portal.
 - `tests/fixtures.test.ts`: every sample nudge is a valid document.
 
 Nothing automated checks a label, a role, a target size, or the reading order.

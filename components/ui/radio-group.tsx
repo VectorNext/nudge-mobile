@@ -1,12 +1,34 @@
-import { cn } from '@/lib/utils';
 import * as RadioGroupPrimitive from '@rn-primitives/radio-group';
-import { Platform } from 'react-native';
+import { StyleSheet } from 'react-native';
 
-function RadioGroup({
-  className,
+import { usePressableControl, type ValidationProps } from '@/components/ui/input';
+import { radius, spacing, useTheme } from '@/lib/theme';
+
+const styles = StyleSheet.create({
+  group: { gap: spacing.xs },
+  disabled: { opacity: 0.5 },
+  item: {
+    width: spacing.xxl,
+    height: spacing.xxl,
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderRadius: radius.full,
+  },
+  indicator: { width: spacing.md, height: spacing.md, borderRadius: radius.full },
+});
+
+export function RadioGroup({
+  style,
   ...props
 }: React.ComponentProps<typeof RadioGroupPrimitive.Root>) {
-  return <RadioGroupPrimitive.Root className={cn('gap-1', className)} {...props} />;
+  return (
+    <RadioGroupPrimitive.Root
+      {...props}
+      style={StyleSheet.flatten([styles.group, props.disabled && styles.disabled, style])}
+    />
+  );
 }
 
 const DEFAULT_HIT_SLOP = 12;
@@ -15,25 +37,21 @@ const DEFAULT_HIT_SLOP = 12;
  * The circle is 24 across and reaches 48 with the hit slop. For a choice with
  * a visible label, use `RadioOption` so the label and the circle are one target.
  */
-function RadioGroupItem({
-  className,
-  ...props
-}: React.ComponentProps<typeof RadioGroupPrimitive.Item>) {
+export function RadioGroupItem(
+  props: React.ComponentProps<typeof RadioGroupPrimitive.Item> & ValidationProps
+) {
+  const { colors, scheme } = useTheme();
+  const control = usePressableControl(props, [
+    styles.item,
+    { borderColor: colors.mutedForeground },
+    scheme === 'dark' && { backgroundColor: `${colors.input}4d` },
+  ]);
+
   return (
-    <RadioGroupPrimitive.Item
-      className={cn(
-        'border-muted-foreground dark:bg-input/30 aspect-square size-6 shrink-0 items-center justify-center rounded-full border-2',
-        Platform.select({
-          web: 'focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive outline-none transition-all focus-visible:ring-[3px] disabled:cursor-not-allowed',
-        }),
-        props.disabled && 'opacity-50',
-        className
-      )}
-      hitSlop={DEFAULT_HIT_SLOP}
-      {...props}>
-      <RadioGroupPrimitive.Indicator className="bg-primary size-3 rounded-full" />
+    <RadioGroupPrimitive.Item hitSlop={DEFAULT_HIT_SLOP} {...props} {...control}>
+      <RadioGroupPrimitive.Indicator
+        style={{ ...styles.indicator, backgroundColor: colors.primary }}
+      />
     </RadioGroupPrimitive.Item>
   );
 }
-
-export { RadioGroup, RadioGroupItem };

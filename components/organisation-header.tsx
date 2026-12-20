@@ -1,7 +1,15 @@
-import { Image, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 
 import { OrganisationAvatar } from '@/components/organisation-avatar';
 import type { ImageAsset, OrganisationBranding } from '@/lib/api/types';
+import { spacing, useTheme } from '@/lib/theme';
+
+const styles = StyleSheet.create({
+  banner: { width: '100%' },
+  image: { width: '100%', height: '100%' },
+  content: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
+  overlap: { marginTop: -32 },
+});
 
 /**
  * An organisation's banner with its logo tile overlapping the bottom edge,
@@ -26,20 +34,18 @@ export function OrganisationHeader({
   bannerRatio: number;
   children: React.ReactNode;
 }) {
+  const { colors } = useTheme();
   return (
     <View>
-      <View aria-hidden className="bg-muted w-full" style={{ aspectRatio: bannerRatio }}>
+      <View
+        aria-hidden
+        style={[styles.banner, { backgroundColor: colors.muted, aspectRatio: bannerRatio }]}>
         {banner === null ? null : (
-          <Image
-            accessible={false}
-            source={banner}
-            resizeMode="cover"
-            style={{ width: '100%', height: '100%' }}
-          />
+          <Image accessible={false} source={banner} resizeMode="cover" style={styles.image} />
         )}
       </View>
-      <View className="gap-2 px-4 pb-4">
-        <OrganisationAvatar organisation={organisation} size={64} className="-mt-8" />
+      <View style={styles.content}>
+        <OrganisationAvatar organisation={organisation} size={64} style={styles.overlap} />
         {children}
       </View>
     </View>
