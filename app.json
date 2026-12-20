@@ -29,11 +29,7 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 160,
           "resizeMode": "contain",
-          "backgroundColor": "#f3f8f8",
-          "dark": {
-            "image": "./assets/images/splash-icon-dark.png",
-            "backgroundColor": "#0a1315"
-          }
+          "backgroundColor": "#f3f8f8"
         }
       ],
       "expo-status-bar",

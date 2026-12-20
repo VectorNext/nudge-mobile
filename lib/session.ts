@@ -24,7 +24,7 @@ export type Session = {
   notifications: boolean;
 };
 
-const initial: Session = { started: false, appearance: 'system', notifications: false };
+const initial: Session = { started: false, appearance: 'light', notifications: false };
 
 let session: Session = initial;
 
@@ -43,7 +43,7 @@ function onChange(listener: () => void): () => void {
   };
 }
 
-const getSession = (): Session => session;
+export const getSession = (): Session => session;
 
 export function useSession(): Session {
   return useSyncExternalStore(onChange, getSession);

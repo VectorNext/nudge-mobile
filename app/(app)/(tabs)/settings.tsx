@@ -139,8 +139,8 @@ export default function SettingsScreen() {
             ))}
           </ToggleGroup>
           <Text variant="muted">
-            System follows your phone’s light or dark setting. A nudge keeps the colours its author
-            chose in both.
+            The app starts in light. System follows your phone’s light or dark setting. A nudge keeps
+            the colours its author chose in both.
           </Text>
         </Section>
 
