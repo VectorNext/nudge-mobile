@@ -5,7 +5,7 @@ import { usePressableControl, type ValidationProps } from '@/components/ui/input
 import { radius, spacing, useTheme } from '@/lib/theme';
 
 const styles = StyleSheet.create({
-  group: { gap: spacing.xs },
+  group: { gap: 0 },
   disabled: { opacity: 0.5 },
   item: {
     width: spacing.xxl,

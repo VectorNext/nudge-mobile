@@ -13,7 +13,7 @@ import type { Channel } from '@/lib/api/types';
 import { formatRelayDisclosure } from '@/lib/format';
 import { iconFor } from '@/lib/icons';
 import { categoryFor } from '@/lib/labels';
-import { radius, spacing, useTheme } from '@/lib/theme';
+import { pageInset, radius, spacing, typeScale, useTheme } from '@/lib/theme';
 import { FONT_FAMILY } from '@/lib/theme/fonts';
 
 /**
@@ -43,7 +43,7 @@ function ChannelRow({ organisation, channel }: { organisation: string; channel: 
           .map((part) => part.replace(/\.$/, ''))
           .join('. ')}>
         <View aria-hidden style={[styles.channelIcon, { backgroundColor: colors.accent }]}>
-          <Icon as={iconFor(channel.icon)} size={20} color={colors.primary} />
+          <Icon as={iconFor(channel.icon)} size={16} color={colors.primary} />
         </View>
         <View style={styles.channelCopy}>
           <Text style={styles.channelName}>{channel.name}</Text>
@@ -58,7 +58,9 @@ function ChannelRow({ organisation, channel }: { organisation: string; channel: 
             </View>
           ) : null}
         </View>
-        <Icon as={ChevronRight} size={20} color={colors.mutedForeground} />
+        <View style={styles.arrow}>
+          <Icon as={ChevronRight} size={20} color={colors.mutedForeground} />
+        </View>
       </CardRow>
     </Link>
   );
@@ -106,14 +108,9 @@ export default function OrganisationScreen() {
       </OrganisationHeader>
 
       <View style={styles.channels}>
-        <View style={styles.channelsHeader}>
-          <Text variant="h3" aria-level={2}>
-            Channels
-          </Text>
-          <Text style={{ color: colors.mutedForeground }}>
-            Choose a channel to see what it sends. You subscribe to one channel at a time.
-          </Text>
-        </View>
+        <Text variant="h3" aria-level={2}>
+          Channels
+        </Text>
         {data.channels.map((channel) => (
           <ChannelRow key={channel.id} organisation={data.slug} channel={channel} />
         ))}
@@ -128,18 +125,18 @@ const styles = StyleSheet.create({
   category: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   categoryLabel: { flex: 1 },
   description: { paddingTop: spacing.xs },
-  channels: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  channelsHeader: { gap: spacing.xs },
-  channel: { alignItems: 'center' },
+  channels: { gap: spacing.md, paddingHorizontal: pageInset, paddingTop: spacing.sm },
+  channel: { alignItems: 'flex-start' },
   channelIcon: {
-    width: 44,
-    height: 44,
+    width: 32,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.full,
   },
   channelCopy: { flex: 1, gap: spacing.xxs },
-  channelName: { fontFamily: FONT_FAMILY.semibold },
+  channelName: { fontFamily: FONT_FAMILY.semibold, lineHeight: typeScale.sm.lineHeight },
+  arrow: { alignSelf: 'center' },
   subscribed: {
     flexDirection: 'row',
     alignItems: 'center',

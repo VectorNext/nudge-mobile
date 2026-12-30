@@ -57,6 +57,8 @@ export const radius = {
 };
 
 export const spacing = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 };
+/** The inset from the screen edge for a header title and the content under it. */
+export const pageInset = spacing.lg;
 export const typeScale = {
   xs: { fontSize: 12, lineHeight: 16 },
   sm: { fontSize: 14, lineHeight: 20 },

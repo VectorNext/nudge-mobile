@@ -19,7 +19,7 @@ import { useResource } from '@/lib/api/hooks';
 import { ApiError, type SubscribedChannel, type SubscriptionGroup } from '@/lib/api/types';
 import { formatRelayDisclosure, formatRelaySource } from '@/lib/format';
 import { iconFor } from '@/lib/icons';
-import { radius, spacing, useTheme } from '@/lib/theme';
+import { pageInset, radius, spacing, useTheme } from '@/lib/theme';
 
 /**
  * One subscribed channel: what it is, its notification choice, and the way
@@ -66,7 +66,7 @@ function ChannelCard({
     <Card style={styles.channelCard}>
       <View style={styles.channelHeader}>
         <View aria-hidden style={[styles.channelIcon, { backgroundColor: colors.accent }]}>
-          <Icon as={iconFor(channel.icon)} size={20} color={colors.primary} />
+          <Icon as={iconFor(channel.icon)} size={16} color={colors.primary} />
         </View>
         <View style={styles.channelCopy}>
           <Text variant="h4" aria-level={3}>
@@ -180,8 +180,8 @@ const styles = StyleSheet.create({
   empty: { flex: 1, justifyContent: 'center' },
   content: {
     gap: spacing.xxl,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
+    paddingHorizontal: pageInset,
+    paddingTop: spacing.md,
     paddingBottom: spacing.xxl,
   },
   organisation: { gap: spacing.md },
@@ -196,8 +196,8 @@ const styles = StyleSheet.create({
   channelCard: { gap: spacing.md, paddingHorizontal: spacing.lg },
   channelHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   channelIcon: {
-    width: 44,
-    height: 44,
+    width: 32,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.full,

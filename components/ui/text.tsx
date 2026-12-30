@@ -14,7 +14,7 @@ const styles = StyleSheet.create({
   h2: { ...typeScale.xxl, fontFamily: FONT_FAMILY.semibold, letterSpacing: -0.6 },
   h3: { ...typeScale.xl, fontFamily: FONT_FAMILY.semibold, letterSpacing: -0.5 },
   h4: { ...typeScale.base, fontFamily: FONT_FAMILY.semibold },
-  lead: typeScale.lg,
+  lead: { ...typeScale.lg, lineHeight: 24 },
   large: { ...typeScale.lg, fontFamily: FONT_FAMILY.semibold },
   small: { ...typeScale.sm, fontFamily: FONT_FAMILY.medium },
   muted: typeScale.sm,

@@ -35,8 +35,9 @@ const PAIRS: [ThemeColor, ThemeColor, number][] = [
   ['ring', 'card', NOT_TEXT],
   ['ring', 'popover', NOT_TEXT],
   ['ring', 'accent', NOT_TEXT],
-  // Red text is only ever drawn on a card, in an alert.
+  // Red text is drawn on a card in an alert, and on a profile field error.
   ['destructive-foreground', 'card', TEXT],
+  ['destructive-foreground', 'background', TEXT],
   // The edge of an input, a checkbox, a radio button, a filter, and an unchecked switch.
   ['muted-foreground', 'card', NOT_TEXT],
   ['muted-foreground', 'background', NOT_TEXT],

@@ -29,7 +29,7 @@ import {
   startOver,
   useSession,
 } from '@/lib/session';
-import { spacing, typeScale, useTheme } from '@/lib/theme';
+import { pageInset, spacing, typeScale, useTheme } from '@/lib/theme';
 import { FONT_FAMILY } from '@/lib/theme/fonts';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -190,12 +190,12 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   content: {
     gap: spacing.xxl,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
+    paddingHorizontal: pageInset,
+    paddingTop: spacing.md,
     paddingBottom: spacing.xxxl,
   },
   section: { gap: spacing.sm },
-  sectionTitle: { ...typeScale.sm, paddingHorizontal: spacing.xs },
+  sectionTitle: { ...typeScale.sm },
   card: { gap: spacing.md, paddingHorizontal: spacing.lg },
   detail: { gap: spacing.xs },
   detailTitle: { fontFamily: FONT_FAMILY.medium },

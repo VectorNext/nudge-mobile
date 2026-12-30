@@ -19,7 +19,7 @@ import type { NudgeDetail } from '@/lib/api/types';
 import { formatReceivedAt, formatRelaySource } from '@/lib/format';
 import { nudgeTokens } from '@/lib/nudges/layout';
 import { NUDGE_TYPE_LABELS } from '@/lib/labels';
-import { radius, spacing, useTheme } from '@/lib/theme';
+import { pageInset, radius, spacing, useTheme } from '@/lib/theme';
 import { FONT_FAMILY } from '@/lib/theme/fonts';
 
 /** The page a nudge is read on is white in both themes, like the nudge itself. */
@@ -66,7 +66,7 @@ function Reader({ nudge }: { nudge: NudgeDetail }) {
       <OrganisationHeader
         organisation={nudge.organisation}
         banner={nudge.organisationBanner}
-        bannerRatio={2}>
+        bannerRatio={3}>
         <NativeText style={styles.organisationName}>{nudge.organisation.name}</NativeText>
         <NativeText
           accessibilityLabel={`${types}. Received ${received.spoken}${
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
     right: 0,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: pageInset,
   },
   chromeButton: {
     width: 40,

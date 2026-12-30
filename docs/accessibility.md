@@ -47,7 +47,7 @@ This is a target, not a result. The app is a prototype. It has not been audited,
 
 ### Gestures
 
-- Every gesture has a control that does the same thing. Pull to refresh in the inbox has the "Check for new nudges" button beside the title.
+- Every gesture has a control that does the same thing. Pull to refresh in the inbox currently has no button beside the title.
 - Nothing needs a swipe, a long press, or a drag.
 
 ### Messages and errors
@@ -118,3 +118,4 @@ Each of these has an entry in `nudge-web/docs/deferred.md`.
 - A link inside a paragraph may not be reachable on its own with a screen reader. See "Accessibility in the mobile app".
 - The checks in the list above have not been done. See "Accessibility in the mobile app".
 - Columns do not stack at a large text size. See "Columns on a narrow screen".
+- Pull to refresh in the inbox has no control that does the same thing without a drag. See "Inbox refresh without a drag".

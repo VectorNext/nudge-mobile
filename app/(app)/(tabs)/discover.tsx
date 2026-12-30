@@ -15,7 +15,7 @@ import { useResource } from '@/lib/api/hooks';
 import type { OrganisationCategory } from '@/lib/api/types';
 import { iconFor } from '@/lib/icons';
 import { CATEGORIES } from '@/lib/labels';
-import { spacing, useTheme } from '@/lib/theme';
+import { pageInset, spacing, useTheme } from '@/lib/theme';
 
 const ALL = 'all';
 
@@ -141,12 +141,17 @@ export default function DiscoverScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
+  content: {
+    gap: spacing.lg,
+    paddingHorizontal: pageInset,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxl,
+  },
   controls: { gap: spacing.md },
   search: { justifyContent: 'center' },
   searchIcon: { position: 'absolute', left: spacing.md, zIndex: 10 },
   searchInput: { paddingLeft: 40 },
-  categoryScroller: { marginHorizontal: -spacing.lg },
-  categories: { paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
+  categoryScroller: { marginHorizontal: -pageInset },
+  categories: { paddingHorizontal: pageInset, paddingVertical: spacing.xs },
   results: { gap: spacing.md },
 });

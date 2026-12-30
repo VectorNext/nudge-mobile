@@ -3,12 +3,12 @@ import { Image, StyleSheet, View } from 'react-native';
 
 import { OrganisationAvatar } from '@/components/organisation-avatar';
 import type { ImageAsset, OrganisationBranding } from '@/lib/api/types';
-import { spacing, useTheme } from '@/lib/theme';
+import { pageInset, spacing, useTheme } from '@/lib/theme';
 
 const styles = StyleSheet.create({
   banner: { width: '100%' },
   image: { width: '100%', height: '100%' },
-  content: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
+  content: { gap: spacing.sm, paddingHorizontal: pageInset, paddingBottom: spacing.lg },
   overlap: { marginTop: -32 },
 });
 
@@ -20,9 +20,8 @@ const styles = StyleSheet.create({
  * organisation has no banner. Both pictures are decoration: the children name
  * the organisation.
  *
- * @param bannerRatio Width over height. The nudge screen uses 2, as the
- * portal's phone preview does. The organisation's page uses 3, as its public
- * page does.
+ * @param bannerRatio Width over height. The organisation page and a nudge
+ * both use 3, as the public page does.
  */
 export function OrganisationHeader({
   organisation,

@@ -9,13 +9,14 @@ import { Text } from '@/components/ui/text';
 import type { OrganisationSummary } from '@/lib/api/types';
 import { iconFor } from '@/lib/icons';
 import { categoryFor } from '@/lib/labels';
-import { spacing, useTheme } from '@/lib/theme';
+import { spacing, typeScale, useTheme } from '@/lib/theme';
 import { FONT_FAMILY } from '@/lib/theme/fonts';
 
 const styles = StyleSheet.create({
-  row: { alignItems: 'center' },
+  row: { alignItems: 'flex-start' },
   copy: { flex: 1, gap: spacing.xs },
-  name: { fontFamily: FONT_FAMILY.semibold },
+  name: { fontFamily: FONT_FAMILY.semibold, lineHeight: typeScale.sm.lineHeight },
+  arrow: { alignSelf: 'center' },
   category: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   label: { flex: 1 },
 });
@@ -38,7 +39,7 @@ export function OrganisationCard({ organisation }: { organisation: OrganisationS
           .filter((part) => part !== null)
           .join('. ')}
         style={styles.row}>
-        <OrganisationAvatar organisation={organisation} size={52} />
+        <OrganisationAvatar organisation={organisation} size={44} />
         <View style={styles.copy}>
           <Text style={styles.name}>{organisation.name}</Text>
           <View style={styles.category}>
@@ -53,7 +54,9 @@ export function OrganisationCard({ organisation }: { organisation: OrganisationS
             </Text>
           )}
         </View>
-        <Icon as={ChevronRight} size={20} color={colors.mutedForeground} />
+        <View style={styles.arrow}>
+          <Icon as={ChevronRight} size={20} color={colors.mutedForeground} />
+        </View>
       </CardRow>
     </Link>
   );

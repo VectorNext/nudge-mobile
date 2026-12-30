@@ -18,7 +18,7 @@ import { useResource } from '@/lib/api/hooks';
 import { ApiError, type JoinChannel } from '@/lib/api/types';
 import { formatRelayDisclosure, formatRelaySource } from '@/lib/format';
 import { iconFor } from '@/lib/icons';
-import { radius, spacing, useTheme } from '@/lib/theme';
+import { pageInset, radius, spacing, useTheme } from '@/lib/theme';
 
 /**
  * What a join link, a QR code, or a channel on an organisation's page leads
@@ -59,7 +59,7 @@ export default function JoinChannelScreen() {
         <View style={styles.identities}>
           <OrganisationAvatar organisation={data.organisation} size={52} />
           <View aria-hidden style={[styles.channelIcon, { backgroundColor: colors.accent }]}>
-            <Icon as={iconFor(data.channel.icon)} size={20} color={colors.primary} />
+            <Icon as={iconFor(data.channel.icon)} size={16} color={colors.primary} />
           </View>
         </View>
         <View style={styles.heading}>
@@ -215,12 +215,12 @@ function Unavailable({ slug }: { slug: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   loading: { paddingTop: spacing.lg },
-  content: { gap: spacing.xl, paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
+  content: { gap: spacing.xl, paddingHorizontal: pageInset, paddingTop: spacing.lg },
   header: { gap: spacing.lg },
   identities: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   channelIcon: {
-    width: 44,
-    height: 44,
+    width: 32,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.full,

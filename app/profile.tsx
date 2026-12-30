@@ -3,10 +3,11 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ProfileForm } from '@/components/profile-form';
+import { ScreenHeader } from '@/components/screen-header';
 import { Text } from '@/components/ui/text';
 import { joinRoute, joinTarget } from '@/lib/join-link';
 import { finishProfile, useSession } from '@/lib/session';
-import { spacing, useTheme } from '@/lib/theme';
+import { pageInset, spacing, useTheme } from '@/lib/theme';
 
 /**
  * The optional profile step after a new registration. Skip sends nothing.
@@ -40,24 +41,23 @@ export default function ProfileOnboardingScreen() {
   };
 
   return (
-    <ScrollView
-      style={[styles.screen, { backgroundColor: colors.background }]}
-      contentContainerStyle={[
-        styles.content,
-        { paddingTop: insets.top + spacing.xxxl, paddingBottom: insets.bottom + spacing.xxl },
-      ]}>
-      <View style={styles.heading}>
-        <Text variant="h1">Your profile</Text>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <ScreenHeader title="Your profile" onBack={leave} />
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + spacing.xxl },
+        ]}>
         <Text variant="lead">You can add these details now, or skip and do it later.</Text>
-      </View>
-      <ProfileForm
-        initialProfile={null}
-        saveLabel="Save and continue"
-        skipLabel="Skip for now"
-        onSaved={leave}
-        onSkip={leave}
-      />
-    </ScrollView>
+        <ProfileForm
+          initialProfile={null}
+          saveLabel="Save and continue"
+          skipLabel="Skip for now"
+          onSaved={leave}
+          onSkip={leave}
+        />
+      </ScrollView>
+    </View>
   );
 }
 
@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     gap: spacing.xxl,
-    paddingHorizontal: spacing.xxl,
+    paddingHorizontal: pageInset,
+    paddingTop: spacing.md,
   },
-  heading: { gap: spacing.sm },
 });

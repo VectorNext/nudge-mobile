@@ -1,6 +1,6 @@
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { radius, spacing, useTheme } from '@/lib/theme';
+import { pageInset, radius, spacing, useTheme } from '@/lib/theme';
 import type { LucideIcon } from 'lucide-react-native';
 import { StyleSheet, View, type ViewProps } from 'react-native';
 
@@ -8,7 +8,7 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     gap: spacing.lg,
-    paddingHorizontal: spacing.xxl,
+    paddingHorizontal: pageInset,
     paddingVertical: 40,
   },
   icon: {

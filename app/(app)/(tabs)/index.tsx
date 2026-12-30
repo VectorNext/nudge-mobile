@@ -1,5 +1,5 @@
 import { Link } from 'expo-router';
-import { Inbox, RefreshCw } from 'lucide-react-native';
+import { Bell, Inbox, Star } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -21,7 +21,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useResource } from '@/lib/api/hooks';
 import type { NudgeType } from '@/lib/api/types';
 import { NUDGE_TYPE_FILTERS } from '@/lib/labels';
-import { spacing, useTheme } from '@/lib/theme';
+import { pageInset, spacing, useTheme } from '@/lib/theme';
 
 const ALL = 'all';
 
@@ -31,7 +31,7 @@ export default function InboxScreen() {
   const [filter, setFilter] = useState<NudgeType | typeof ALL>(ALL);
   const countBeforeRefresh = useRef<number | null>(null);
 
-  const { data, error, loading, refreshing, refresh } = inbox;
+  const { data, error, refreshing, refresh } = inbox;
 
   const checkForNew = () => {
     countBeforeRefresh.current = data?.length ?? 0;
@@ -63,21 +63,21 @@ export default function InboxScreen() {
     />
   );
 
-  // Pulling down is one way to refresh. This button is the way that needs no drag.
-  const refreshButton = (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label="Check for new nudges"
-      disabled={loading}
-      onPress={checkForNew}>
-      <Icon as={RefreshCw} size={20} />
-    </Button>
+  // These will open activity and filter favourites. They do nothing yet.
+  const inboxActions = (
+    <View style={styles.actions}>
+      <Button variant="ghost" size="icon" accessibilityLabel="Activity">
+        <Icon as={Bell} size={20} />
+      </Button>
+      <Button variant="ghost" size="icon" accessibilityLabel="Favourites">
+        <Icon as={Star} size={20} />
+      </Button>
+    </View>
   );
 
   if (data === undefined) {
     return (
-      <TabScreen title="Inbox">
+      <TabScreen title="Inbox" action={inboxActions}>
         {error === undefined ? (
           <LoadingRows />
         ) : (
@@ -89,7 +89,7 @@ export default function InboxScreen() {
 
   if (data.length === 0) {
     return (
-      <TabScreen title="Inbox" action={refreshButton}>
+      <TabScreen title="Inbox" action={inboxActions}>
         <ScrollView contentContainerStyle={styles.emptyContent} refreshControl={refreshControl}>
           {error === undefined ? null : (
             <View style={styles.refreshError}>
@@ -118,7 +118,7 @@ export default function InboxScreen() {
   const now = new Date();
 
   return (
-    <TabScreen title="Inbox" action={refreshButton}>
+    <TabScreen title="Inbox" action={inboxActions}>
       <FlatList
         data={shown}
         keyExtractor={(item) => item.id}
@@ -167,10 +167,16 @@ export default function InboxScreen() {
 }
 
 const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   emptyContent: { flexGrow: 1, justifyContent: 'center' },
-  refreshError: { paddingHorizontal: spacing.lg },
-  inbox: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
+  refreshError: { paddingHorizontal: pageInset },
+  inbox: {
+    gap: spacing.md,
+    paddingHorizontal: pageInset,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxl,
+  },
   header: { gap: spacing.md },
-  filterScroller: { marginHorizontal: -spacing.lg },
-  filters: { paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
+  filterScroller: { marginHorizontal: -pageInset },
+  filters: { paddingHorizontal: pageInset, paddingVertical: spacing.xs },
 });

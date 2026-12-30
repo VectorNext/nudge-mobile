@@ -1,5 +1,5 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { Link2, ListChecks, type LucideIcon, Smartphone, UserX } from 'lucide-react-native';
+import { Link2, ListChecks, Lock, type LucideIcon, UserX } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +13,7 @@ import { Text } from '@/components/ui/text';
 import { ApiError } from '@/lib/api/types';
 import { joinTarget } from '@/lib/join-link';
 import { rememberJoin, start, useSession } from '@/lib/session';
-import { radius, spacing, useTheme } from '@/lib/theme';
+import { pageInset, radius, spacing, useTheme } from '@/lib/theme';
 
 function Point({ icon, title, children }: { icon: LucideIcon; title: string; children: string }) {
   const { colors } = useTheme();
@@ -36,9 +36,6 @@ function Point({ icon, title, children }: { icon: LucideIcon; title: string; chi
 /**
  * The first screen. It says what Nudge is and what it does not ask for, and
  * asks for nothing: no sign-up, no details, and no permission.
- *
- * It also says, before a person relies on the app, that their subscriptions
- * live on this phone and cannot be recovered.
  */
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
@@ -104,9 +101,9 @@ export default function WelcomeScreen() {
           <Point icon={ListChecks} title="Choose your channels">
             Only hear from the organisations you choose through the channels you subscribe to.
           </Point>
-          <Point icon={Smartphone} title="Kept on this phone">
-            Your subscriptions live on this phone. If you delete Nudge or lose the phone, they are
-            lost and cannot be recovered yet.
+          <Point icon={Lock} title="Your data stays private">
+            An organisation may ask a question to send a more relevant notice, but never know who
+            you are.
           </Point>
         </View>
 
@@ -138,7 +135,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'space-between',
     gap: 40,
-    paddingHorizontal: spacing.xxl,
+    paddingHorizontal: pageInset,
   },
   introduction: { gap: spacing.xxxl },
   header: { gap: spacing.xl },

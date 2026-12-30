@@ -8,10 +8,10 @@ import { Empty } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import type { ApiError } from '@/lib/api/types';
-import { radius, spacing } from '@/lib/theme';
+import { pageInset, radius, spacing } from '@/lib/theme';
 
 const styles = StyleSheet.create({
-  rows: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  rows: { gap: spacing.md, paddingHorizontal: pageInset, paddingVertical: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.lg },
   tile: { width: 44, height: 44, borderRadius: radius.lg },
   copy: { flex: 1, gap: spacing.sm, paddingVertical: spacing.xxs },
