@@ -1,0 +1,10 @@
+---
+description: Never use Computer Use or computer_screenshot
+alwaysApply: true
+---
+
+# No Computer Use
+
+Do not call any `cursor-computer-use` tool. That includes `computer_screenshot`, `computer_apps`, `computer_check_permissions`, `computer_click`, and every other tool in that namespace.
+
+Verify UI with headless Chrome, curl, the iOS Simulator CLI, or tests. If those cannot cover a check, say what was not verified. Do not fall back to Computer Use.
