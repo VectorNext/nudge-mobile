@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, StyleSheet, Text, View, type ViewProps } from 'react-native';
 
 import type { OrganisationBranding } from '@/lib/api/types';
@@ -36,6 +37,7 @@ export function OrganisationAvatar({
   style?: ViewProps['style'];
 }) {
   const { colors } = useTheme();
+  const [failed, setFailed] = useState(false);
   return (
     <View
       aria-hidden
@@ -44,7 +46,7 @@ export function OrganisationAvatar({
         { borderColor: colors.border, width: size, height: size, padding: Math.round(size * 0.09) },
         style,
       ]}>
-      {organisation.logo === null ? (
+      {organisation.logo === null || failed ? (
         <Text
           allowFontScaling={false}
           style={[styles.initial, { fontSize: Math.round(size * 0.4) }]}>
@@ -56,6 +58,7 @@ export function OrganisationAvatar({
           source={organisation.logo}
           resizeMode="contain"
           style={styles.logo}
+          onError={() => setFailed(true)}
         />
       )}
     </View>

@@ -1,5 +1,5 @@
 import { Link } from 'expo-router';
-import { BellOff, ChevronRight, ListChecks } from 'lucide-react-native';
+import { ChevronRight, ListChecks } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -7,20 +7,18 @@ import { OrganisationAvatar } from '@/components/organisation-avatar';
 import { TabScreen } from '@/components/screen';
 import { ErrorNotice, ErrorState, LoadingRows } from '@/components/states';
 import { UnsubscribeDialog } from '@/components/unsubscribe-dialog';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Empty } from '@/components/ui/empty';
 import { Icon } from '@/components/ui/icon';
-import { SwitchRow } from '@/components/ui/option';
+import { CheckboxOption } from '@/components/ui/option';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import { api } from '@/lib/api';
 import { useResource } from '@/lib/api/hooks';
 import { ApiError, type SubscribedChannel, type SubscriptionGroup } from '@/lib/api/types';
-import { formatRelayDisclosure } from '@/lib/format';
+import { formatRelayDisclosure, formatRelaySource } from '@/lib/format';
 import { iconFor } from '@/lib/icons';
-import { useSession } from '@/lib/session';
 import { radius, spacing, useTheme } from '@/lib/theme';
 
 /**
@@ -38,20 +36,24 @@ function ChannelCard({
   const { colors } = useTheme();
   // The choice just made, and the saved choice it was made over. It is shown
   // only until the saved choice changes, so a newer saved value always wins.
-  const [chosen, setChosen] = useState<{ value: boolean; over: boolean } | null>(null);
   const [failure, setFailure] = useState<ApiError | null>(null);
   const relays = formatRelayDisclosure(channel.relaySources);
-  const notifications =
-    chosen !== null && chosen.over === channel.notifications ? chosen.value : channel.notifications;
+  const sources = channel.relaySources.filter((source) => source.id !== undefined);
 
-  const setNotifications = async (enabled: boolean) => {
-    setChosen({ value: enabled, over: channel.notifications });
+  const setRelay = async (relayId: string, accepted: boolean) => {
+    if (api.updateRelays === undefined) {
+      return;
+    }
+
+    const next = sources
+      .filter((source) => (source.id === relayId ? accepted : source.accepted !== false))
+      .map((source) => source.id as string);
+
     setFailure(null);
 
     try {
-      await api.setChannelNotifications(channel.id, enabled);
+      await api.updateRelays(channel.id, next);
     } catch (error) {
-      setChosen(null);
       setFailure(
         error instanceof ApiError
           ? error
@@ -73,15 +75,21 @@ function ChannelCard({
           {relays === null ? null : <Text variant="muted">{relays}</Text>}
         </View>
       </View>
-      <Separator />
-      <SwitchRow
-        label="Notifications"
-        accessibilityLabel={`Notifications for ${channel.name}`}
-        checked={notifications}
-        onCheckedChange={setNotifications}
-      />
+      {sources.length === 0 ? null : (
+        <>
+          <Separator />
+          {sources.map((source) => (
+            <CheckboxOption
+              key={source.id}
+              label={`Include ${formatRelaySource(source)}`}
+              checked={source.accepted !== false}
+              onCheckedChange={(checked) => setRelay(source.id as string, checked)}
+            />
+          ))}
+        </>
+      )}
       {failure === null ? null : (
-        <ErrorNotice error={failure} action="The notification choice was not saved" />
+        <ErrorNotice error={failure} action="The relay choice was not saved" />
       )}
       <UnsubscribeDialog channel={channel} organisation={organisation} />
     </Card>
@@ -122,7 +130,6 @@ function OrganisationGroup({ group }: { group: SubscriptionGroup }) {
 }
 
 export default function SubscriptionsScreen() {
-  const session = useSession();
   const subscriptions = useResource('subscriptions', (api) => api.listSubscriptions());
 
   const { data, error } = subscriptions;
@@ -146,7 +153,7 @@ export default function SubscriptionsScreen() {
           <Empty
             icon={ListChecks}
             title="No subscriptions yet"
-            description="The channels you subscribe to are listed here, with their notification choices and the way to leave.">
+            description="The channels you subscribe to are listed here, with the relay sources you accept and the way to leave.">
             <Link href="/discover" asChild>
               <Button>
                 <Text>Find an organisation</Text>
@@ -158,22 +165,9 @@ export default function SubscriptionsScreen() {
     );
   }
 
-  const wantsNotifications = data.some((group) =>
-    group.channels.some((channel) => channel.notifications)
-  );
-
   return (
     <TabScreen title="Subscriptions">
       <ScrollView contentContainerStyle={styles.content}>
-        {wantsNotifications && !session.notifications ? (
-          <Alert icon={BellOff} role="none">
-            <AlertTitle>Notifications are off for Nudge</AlertTitle>
-            <AlertDescription>
-              Your choices below are kept. Nothing will alert you until notifications are turned on
-              in Settings.
-            </AlertDescription>
-          </Alert>
-        ) : null}
         {data.map((group) => (
           <OrganisationGroup key={group.organisation.slug} group={group} />
         ))}

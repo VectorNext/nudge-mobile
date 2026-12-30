@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { OrganisationCard } from '@/components/organisation-card';
-import { SampleJoinLinks } from '@/components/sample-join-links';
 import { TabScreen } from '@/components/screen';
 import { ErrorState, LoadingRows } from '@/components/states';
 import { Button } from '@/components/ui/button';
@@ -136,8 +135,6 @@ export default function DiscoverScreen() {
             ))}
           </View>
         )}
-
-        <SampleJoinLinks />
       </ScrollView>
     </TabScreen>
   );

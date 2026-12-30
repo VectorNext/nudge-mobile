@@ -10,6 +10,8 @@ import {
   type Organisation,
   type OrganisationCategory,
   type OrganisationSummary,
+  type SubscriberProfile,
+  type SubscriberProfileUpdate,
   type SubscriptionGroup,
 } from '@/lib/api/types';
 
@@ -35,6 +37,12 @@ export type DemoApiOptions = {
  */
 export class DemoApi implements NudgeApi {
   private state: DemoState = transitions.initialState();
+  private profile: SubscriberProfile = {
+    postcode: null,
+    birth_year: null,
+    gender: null,
+    region_code: null,
+  };
   private connection: Connection = 'online';
   private version = 0;
   private readonly listeners = new Set<() => void>();
@@ -65,6 +73,7 @@ export class DemoApi implements NudgeApi {
   /** Forgets every subscription, answer, and received nudge, and goes back online. */
   reset(): void {
     this.state = transitions.initialState();
+    this.profile = { postcode: null, birth_year: null, gender: null, region_code: null };
     this.connection = 'online';
     this.changed();
   }
@@ -84,7 +93,8 @@ export class DemoApi implements NudgeApi {
     return this.read((state) => transitions.getJoinChannel(state, organisationSlug, channelId));
   }
 
-  subscribe(channelId: string, answers: Answers): Promise<void> {
+  subscribe(channelId: string, answers: Answers, relays: string[] = []): Promise<void> {
+    void relays;
     return this.write((state) => transitions.subscribe(state, channelId, answers, this.options.now()));
   }
 
@@ -121,6 +131,32 @@ export class DemoApi implements NudgeApi {
 
   clearAnswers(): Promise<void> {
     return this.write(transitions.clearAnswers);
+  }
+
+  getProfile(): Promise<SubscriberProfile> {
+    return this.read(() => ({ ...this.profile }));
+  }
+
+  updateProfile(profile: SubscriberProfileUpdate): Promise<SubscriberProfile> {
+    return this.writeProfile(profile);
+  }
+
+  private async writeProfile(profile: SubscriberProfileUpdate): Promise<SubscriberProfile> {
+    await this.reach();
+
+    if (profile.postcode !== undefined && profile.postcode !== null && !/^[0-9]{4}$/.test(profile.postcode)) {
+      throw new ApiError('invalid', 'The postcode must be four digits.');
+    }
+
+    const year = profile.birth_year;
+    if (year !== undefined && year !== null && (year < 1900 || year > new Date().getFullYear())) {
+      throw new ApiError('invalid', 'The year of birth must be a year.');
+    }
+
+    this.profile = { ...this.profile, ...profile };
+    this.changed();
+
+    return { ...this.profile };
   }
 
   private async read<T>(view: (state: DemoState) => T): Promise<T> {

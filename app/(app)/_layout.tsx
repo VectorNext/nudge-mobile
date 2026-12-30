@@ -16,7 +16,7 @@ export const unstable_settings = { anchor: '(tabs)' };
  * and is shown after the welcome. It is never subscribed to on the way.
  */
 export default function AppLayout() {
-  const { started } = useSession();
+  const { started, needsProfile, pendingJoin } = useSession();
   const { colors } = useTheme();
   const params = useGlobalSearchParams();
 
@@ -24,6 +24,12 @@ export default function AppLayout() {
     const target = joinTarget(params.slug, params.channel);
 
     return <Redirect href={{ pathname: '/welcome', params: target ?? {} }} />;
+  }
+
+  if (needsProfile) {
+    const target = pendingJoin ?? joinTarget(params.slug, params.channel);
+
+    return <Redirect href={{ pathname: '/profile', params: target ?? {} }} />;
   }
 
   return (

@@ -57,8 +57,6 @@ export function initialState(): DemoState {
   return { subscriptions: [], answers: {}, inbox: [] };
 }
 
-const MINUTE = 60_000;
-
 const channelById = new Map(channels.map((channel) => [channel.id, channel]));
 const organisationBySlug = new Map(organisations.map((organisation) => [organisation.slug, organisation]));
 const nudgeById = new Map(nudges.map((nudge) => [nudge.id, nudge]));
@@ -183,34 +181,18 @@ const nudgesOf = (channelId: string): FixtureNudge[] =>
 
 /**
  * Subscribes to one live channel and stores the answers given to its
- * questions. The channel's recent sample nudges, and those of the channels it
- * relays, are in the inbox straight away so the prototype has something to
- * read. Whether a new subscriber sees nudges sent before they joined is not
- * decided for the product.
+ * questions. Joining never puts earlier nudges in the inbox.
  */
 export function subscribe(state: DemoState, channelId: string, answers: Answers, now: Date): DemoState {
+  void now;
   const channel = liveChannel(channelId);
-
-  let inbox = state.inbox;
-
-  for (const { source, via } of sourcesOf(channel)) {
-    for (const nudge of nudgesOf(source)) {
-      if (typeof nudge.arrives === 'number') {
-        inbox = deliver(inbox, {
-          nudge: nudge.id,
-          receivedAt: new Date(now.getTime() - nudge.arrives * MINUTE).toISOString(),
-          via,
-        });
-      }
-    }
-  }
 
   return {
     subscriptions: isSubscribed(state, channelId)
       ? state.subscriptions
       : [...state.subscriptions, { channel: channelId, notifications: false }],
     answers: { ...state.answers, ...acceptedAnswers(channel, answers) },
-    inbox,
+    inbox: state.inbox,
   };
 }
 

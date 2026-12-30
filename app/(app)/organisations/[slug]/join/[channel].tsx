@@ -5,18 +5,18 @@ import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OrganisationAvatar } from '@/components/organisation-avatar';
-import { QuestionField } from '@/components/question-field';
 import { ErrorNotice, ErrorState, LoadingRows } from '@/components/states';
 import { UnsubscribeDialog } from '@/components/unsubscribe-dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Empty } from '@/components/ui/empty';
 import { Icon } from '@/components/ui/icon';
+import { CheckboxOption } from '@/components/ui/option';
 import { Text } from '@/components/ui/text';
 import { api } from '@/lib/api';
 import { useResource } from '@/lib/api/hooks';
-import { type Answers, ApiError, type JoinChannel } from '@/lib/api/types';
-import { formatRelayDisclosure } from '@/lib/format';
+import { ApiError, type JoinChannel } from '@/lib/api/types';
+import { formatRelayDisclosure, formatRelaySource } from '@/lib/format';
 import { iconFor } from '@/lib/icons';
 import { radius, spacing, useTheme } from '@/lib/theme';
 
@@ -91,7 +91,8 @@ export default function JoinChannelScreen() {
 
 function Subscribe({ join }: { join: JoinChannel }) {
   const { colors } = useTheme();
-  const [answers, setAnswers] = useState<Answers>({});
+  const sources = join.channel.relaySources.filter((source) => source.id !== undefined);
+  const [accepted, setAccepted] = useState<string[]>(sources.map((source) => source.id as string));
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<ApiError | null>(null);
 
@@ -100,7 +101,7 @@ function Subscribe({ join }: { join: JoinChannel }) {
     setFailure(null);
 
     try {
-      await api.subscribe(join.channel.id, answers);
+      await api.subscribe(join.channel.id, {}, accepted);
     } catch (error) {
       setFailure(
         error instanceof ApiError
@@ -118,24 +119,26 @@ function Subscribe({ join }: { join: JoinChannel }) {
 
   return (
     <>
-      {join.questions.length === 0 ? null : (
+      {sources.length === 0 ? null : (
         <View style={styles.questions}>
-          <View style={styles.questionsHeader}>
-            <Text variant="h3" aria-level={2}>
-              {join.questions.length === 1 ? 'One optional question' : 'Optional questions'}
-            </Text>
-            <Text style={{ color: colors.mutedForeground }}>
-              {join.organisation.name} uses answers to send people what suits them. It sees how many
-              people gave each answer, not who. Skip anything you like.
-            </Text>
-          </View>
-          {join.questions.map((question) => (
-            <QuestionField
-              key={question.id}
-              question={question}
-              chosen={answers[question.id] ?? []}
-              onChange={(chosen) =>
-                setAnswers((current) => ({ ...current, [question.id]: chosen }))
+          <Text variant="h3" aria-level={2}>
+            Relayed updates
+          </Text>
+          <Text style={{ color: colors.mutedForeground }}>
+            These sources are included unless you turn one off. A source added later needs your
+            agreement before it reaches you.
+          </Text>
+          {sources.map((source) => (
+            <CheckboxOption
+              key={source.id}
+              label={formatRelaySource(source)}
+              checked={accepted.includes(source.id as string)}
+              onCheckedChange={(checked) =>
+                setAccepted((current) =>
+                  checked
+                    ? [...current, source.id as string]
+                    : current.filter((id) => id !== source.id)
+                )
               }
             />
           ))}
@@ -157,8 +160,8 @@ function Subscribe({ join }: { join: JoinChannel }) {
           <Text>{submitting ? 'Subscribing…' : `Subscribe to ${join.channel.name}`}</Text>
         </Button>
         <Text variant="muted" style={styles.subscriptionNote}>
-          You subscribe to this channel only, and can leave at any time. Notifications stay off
-          until you turn them on in Subscriptions.
+          You subscribe to this channel only, and can leave at any time. Joining does not put
+          earlier nudges in your inbox.
         </Text>
       </View>
     </>
@@ -173,7 +176,7 @@ function Subscribed({ join }: { join: JoinChannel }) {
       <Alert icon={CircleCheck} role="none" iconColor={colors.primary}>
         <AlertTitle>Its nudges arrive in your inbox</AlertTitle>
         <AlertDescription>
-          Notifications for this channel are chosen in Subscriptions.
+          Earlier nudges are not added. What this channel sends from now on arrives here.
         </AlertDescription>
       </Alert>
       <Button variant="outline" onPress={() => router.dismissTo('/subscriptions')}>
@@ -224,7 +227,6 @@ const styles = StyleSheet.create({
   },
   heading: { gap: spacing.sm },
   questions: { gap: spacing.md },
-  questionsHeader: { gap: spacing.xs },
   actions: { gap: spacing.md },
   subscriptionNote: { textAlign: 'center' },
   unavailable: { justifyContent: 'center' },

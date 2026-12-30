@@ -1,13 +1,11 @@
-import { DemoApi } from '@/lib/api/demo/demo-api';
+import { LiveApi } from '@/lib/api/live-api';
 
 /**
  * Where the screens get their data.
  *
- * In the prototype this is sample data in memory. Screens use it through
- * `NudgeApi` in `types.ts` and the hooks in `hooks.ts`, so a client for the
- * real API can take its place here. `onChange`, `setConnection`, and `reset`
- * belong to the prototype alone.
+ * The connected journey talks to `/api/v1`. Screens use it through `NudgeApi`
+ * in `types.ts` and the hooks in `hooks.ts`.
  */
-export const api = new DemoApi({ latency: 350, now: () => new Date() });
+export const api = new LiveApi();
 
 export * from '@/lib/api/types';

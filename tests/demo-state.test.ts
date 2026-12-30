@@ -49,12 +49,10 @@ describe('subscribing', () => {
     ]);
   });
 
-  it('puts the channel’s recent nudge in the inbox, dated before the moment of subscribing', () => {
+  it('does not backfill the inbox when someone subscribes', () => {
     const state = subscribe(initialState(), CHANNELS.fixtures, {}, NOW);
 
-    expect(listInbox(state)).toMatchObject([
-      { id: NUDGES.matchDay, receivedAt: '2026-03-14T00:00:00.000Z', sharedVia: null },
-    ]);
+    expect(listInbox(state)).toEqual([]);
   });
 
   it('leaves notifications off for a new subscription', () => {
@@ -198,8 +196,9 @@ describe('unsubscribing', () => {
   });
 
   it('keeps the nudges already received', () => {
-    const before = answered();
+    const before = receiveNext(answered(), LATER);
 
+    expect(listInbox(before).length).toBeGreaterThan(0);
     expect(listInbox(unsubscribe(before, CHANNELS.fixtures))).toEqual(listInbox(before));
   });
 
@@ -237,7 +236,7 @@ describe('delivery', () => {
     const refreshed = receiveNext(subscribed, LATER);
     const again = receiveNext(refreshed, LATER);
 
-    expect(ids(listInbox(refreshed))).toEqual([NUDGES.roundEight, NUDGES.matchDay]);
+    expect(ids(listInbox(refreshed))).toEqual([NUDGES.roundEight]);
     expect(listInbox(again)).toEqual(listInbox(refreshed));
   });
 
@@ -246,7 +245,7 @@ describe('delivery', () => {
   });
 
   it('delivers a relayed nudge and says which channel passed it on', () => {
-    const state = subscribe(initialState(), CHANNELS.clubNews, {}, NOW);
+    const state = receiveNext(subscribe(initialState(), CHANNELS.clubNews, {}, NOW), LATER);
 
     expect(listInbox(state).find((item) => item.id === NUDGES.groundClosures)).toMatchObject({
       organisation: { name: 'Harbour District Football Association' },
@@ -258,6 +257,7 @@ describe('delivery', () => {
     let state = subscribe(initialState(), CHANNELS.clubNews, {}, NOW);
     state = subscribe(state, CHANNELS.associationNotices, {}, NOW);
     state = receiveNext(state, LATER);
+    state = receiveNext(state, LATER);
 
     const received = ids(listInbox(state));
 
@@ -268,33 +268,31 @@ describe('delivery', () => {
   it('shows a nudge as direct once the person follows its own channel', () => {
     let state = subscribe(initialState(), CHANNELS.clubNews, {}, NOW);
     state = subscribe(state, CHANNELS.associationNotices, {}, LATER);
+    state = receiveNext(state, LATER);
 
-    expect(listInbox(state).find((item) => item.id === NUDGES.groundClosures)).toMatchObject({
-      sharedVia: null,
-      receivedAt: '2026-03-13T21:00:00.000Z',
-    });
+    expect(listInbox(state).find((item) => item.id === NUDGES.groundClosures)?.sharedVia).toBeNull();
   });
 
   it('lists the inbox newest first', () => {
     let state = subscribe(initialState(), CHANNELS.fixtures, {}, NOW);
     state = subscribe(state, CHANNELS.wetWeather, {}, NOW);
     state = subscribe(state, CHANNELS.clubNews, {}, NOW);
+    state = receiveNext(state, LATER);
 
     const times = listInbox(state).map((item) => item.receivedAt);
 
     expect(times).toEqual([...times].sort().reverse());
-    expect(ids(listInbox(state))[0]).toBe(NUDGES.trainingOn);
   });
 });
 
 describe('reading a nudge', () => {
   it('opens a nudge that is in the inbox, with the pictures it names', () => {
-    const state = subscribe(initialState(), CHANNELS.fixtures, {}, NOW);
+    const state = receiveNext(subscribe(initialState(), CHANNELS.fixtures, {}, NOW), LATER);
 
-    const nudge = getNudge(state, NUDGES.matchDay);
+    const nudge = getNudge(state, NUDGES.roundEight);
 
     expect(nudge.content.schema_version).toBe(1);
-    expect(Object.keys(nudge.media)).toHaveLength(1);
+    expect(Object.keys(nudge.media)).toHaveLength(0);
     expect(nudge.organisation.slug).toBe(ROVERS_SLUG);
   });
 

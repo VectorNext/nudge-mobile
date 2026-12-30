@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
 import { OrganisationAvatar } from '@/components/organisation-avatar';
@@ -35,13 +36,20 @@ export function OrganisationHeader({
   children: React.ReactNode;
 }) {
   const { colors } = useTheme();
+  const [failed, setFailed] = useState(false);
   return (
     <View>
       <View
         aria-hidden
         style={[styles.banner, { backgroundColor: colors.muted, aspectRatio: bannerRatio }]}>
-        {banner === null ? null : (
-          <Image accessible={false} source={banner} resizeMode="cover" style={styles.image} />
+        {banner === null || failed ? null : (
+          <Image
+            accessible={false}
+            source={banner}
+            resizeMode="cover"
+            style={styles.image}
+            onError={() => setFailed(true)}
+          />
         )}
       </View>
       <View style={styles.content}>

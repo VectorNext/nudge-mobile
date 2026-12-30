@@ -3,19 +3,14 @@ import type { NudgeDocument } from '@/lib/nudges/types';
 /**
  * What the screens ask for, and the shapes they get back.
  *
- * This is the boundary between the screens and wherever the data comes from.
- * In the prototype it comes from `lib/api/demo`, in memory. None of these
- * shapes is the mobile API contract. That contract is
- * nudge-web/resources/schemas/openapi.json, and today it covers registering a
- * subscriber, renewing tokens, and deleting. It has no route for
- * organisations, subscriptions, or the inbox. When those routes exist, write
- * the client against the contract and change these shapes to match it.
+ * This is the boundary between the screens and the live `/api/v1` client.
+ * The contract is nudge-web/resources/schemas/openapi.json.
  *
- * Nothing here carries a subscriber id or a device id. A real client acts as
+ * Nothing here carries a subscriber id or a device id. The client acts as
  * the subscriber of its token.
  */
 
-/** A picture bundled with the app in the prototype. A URL once the API serves media. */
+/** A picture. The live API serves a URL. Sample fixtures still use a bundled file. */
 export type ImageAsset = number | { uri: string };
 
 /** Matches App\Enums\NudgeType in nudge-web. */
@@ -48,8 +43,10 @@ export type OrganisationSummary = OrganisationBranding & {
 
 /** Another organisation's channel whose nudges a channel also carries. */
 export type RelaySource = {
+  id?: string;
   channel: string;
   organisation: string;
+  accepted?: boolean;
 };
 
 export type Channel = {
@@ -126,6 +123,33 @@ export type NudgeMedia = {
   height: number;
 };
 
+export type SubscriberGender = 'woman' | 'man' | 'non_binary' | 'different_term' | 'prefer_not_to_say';
+
+export type SubscriberRegion =
+  | 'AU-NSW'
+  | 'AU-VIC'
+  | 'AU-QLD'
+  | 'AU-SA'
+  | 'AU-WA'
+  | 'AU-TAS'
+  | 'AU-NT'
+  | 'AU-ACT';
+
+export type SubscriberProfile = {
+  postcode: string | null;
+  birth_year: number | null;
+  gender: SubscriberGender | null;
+  region_code: SubscriberRegion | null;
+};
+
+/** Fields present are saved. A null clears that field. An omitted key is left unchanged. */
+export type SubscriberProfileUpdate = {
+  postcode?: string | null;
+  birth_year?: number | null;
+  gender?: SubscriberGender | null;
+  region_code?: SubscriberRegion | null;
+};
+
 export type NudgeDetail = InboxItem & {
   organisationBanner: ImageAsset | null;
   content: NudgeDocument;
@@ -140,6 +164,10 @@ export type ApiErrorKind =
   | 'not_found'
   /** The channel does not exist, or is paused, so nobody can subscribe to it. */
   | 'channel_unavailable'
+  /** Renewal itself failed. Do not register again unless the person starts over. */
+  | 'unauthenticated'
+  /** The request was refused because a field was invalid. */
+  | 'invalid'
   /** Anything else. */
   | 'unexpected';
 
@@ -166,7 +194,13 @@ export interface NudgeApi {
   getJoinChannel(organisationSlug: string, channelId: string): Promise<JoinChannel>;
 
   /** Subscribes to one channel. It never subscribes to the organisation's other channels. */
-  subscribe(channelId: string, answers: Answers): Promise<void>;
+  subscribe(channelId: string, answers: Answers, relays?: string[]): Promise<void>;
+
+  /** Replaces the relay sources accepted on a channel this person already follows. */
+  updateRelays?(channelId: string, relays: string[]): Promise<void>;
+
+  /** Deletes this subscriber on the server, then clears local credentials. */
+  deleteSubscriber?(): Promise<void>;
 
   unsubscribe(channelId: string): Promise<void>;
 
@@ -185,4 +219,10 @@ export interface NudgeApi {
 
   /** Removes every answer this person gave. Their subscriptions stay. */
   clearAnswers(): Promise<void>;
+
+  /** This subscriber's optional profile fields, or null when none are stored. */
+  getProfile(): Promise<SubscriberProfile>;
+
+  /** Saves the fields present, or clears a field when its value is null. */
+  updateProfile(profile: SubscriberProfileUpdate): Promise<SubscriberProfile>;
 }

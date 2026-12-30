@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { api } from '@/lib/api';
-import type { Connection } from '@/lib/api/demo/demo-api';
 import { ApiError, type NudgeApi } from '@/lib/api/types';
+
+type Connection = 'online' | 'offline';
 
 export type Resource<T> = {
   /** The last answer. It stays while a newer one loads, and goes when a load fails. */

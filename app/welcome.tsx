@@ -1,23 +1,18 @@
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import {
-  FlaskConical,
-  Link2,
-  ListChecks,
-  type LucideIcon,
-  Smartphone,
-  UserX,
-} from 'lucide-react-native';
+import { Redirect, useLocalSearchParams } from 'expo-router';
+import { Link2, ListChecks, type LucideIcon, Smartphone, UserX } from 'lucide-react-native';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NudgeMark } from '@/components/nudge-mark';
+import { ErrorNotice } from '@/components/states';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { SAMPLE_JOIN_LINK } from '@/lib/api/demo/fixtures';
-import { joinRoute, joinTarget, parseJoinLink } from '@/lib/join-link';
-import { start, useSession } from '@/lib/session';
+import { ApiError } from '@/lib/api/types';
+import { joinTarget } from '@/lib/join-link';
+import { rememberJoin, start, useSession } from '@/lib/session';
 import { radius, spacing, useTheme } from '@/lib/theme';
 
 function Point({ icon, title, children }: { icon: LucideIcon; title: string; children: string }) {
@@ -48,30 +43,38 @@ function Point({ icon, title, children }: { icon: LucideIcon; title: string; chi
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { started } = useSession();
+  const { started, needsProfile, pendingJoin } = useSession();
   const params = useLocalSearchParams();
   const target = joinTarget(params.organisation, params.channel);
+  const [failure, setFailure] = useState<ApiError | null>(null);
+
+  if (started && needsProfile) {
+    const join = pendingJoin ?? target;
+
+    return (
+      <Redirect
+        href={{
+          pathname: '/profile',
+          params: join ?? {},
+        }}
+      />
+    );
+  }
 
   if (started) {
     return <Redirect href="/" />;
   }
 
   const begin = () => {
-    start();
-    router.replace('/');
-
-    if (target !== null) {
-      router.push(joinRoute(target));
-    }
-  };
-
-  const openSampleLink = () => {
-    const sample = parseJoinLink(SAMPLE_JOIN_LINK);
-
-    if (sample !== null) {
-      // `sample` marks the notice as new, so a screen reader announces it.
-      router.setParams({ ...sample, sample: '1' });
-    }
+    setFailure(null);
+    rememberJoin(target);
+    start().catch((error: unknown) => {
+      setFailure(
+        error instanceof ApiError
+          ? error
+          : new ApiError('unexpected', 'Nudge could not start. Try again.')
+      );
+    });
   };
 
   return (
@@ -89,31 +92,23 @@ export default function WelcomeScreen() {
           <View style={styles.heading}>
             <Text variant="h1">Welcome to Nudge</Text>
             <Text variant="lead">
-              Updates from your club, council, school, or parish, in one inbox.
+              Stay connected. Stay in control.
             </Text>
           </View>
         </View>
 
         <View style={styles.points}>
-          <Point icon={UserX} title="No account">
+          <Point icon={UserX} title="No account needed">
             Nudge never asks for your name, email address, phone number, or a password.
           </Point>
-          <Point icon={ListChecks} title="You choose each channel">
-            Subscribe to one channel at a time, and leave whenever you like.
+          <Point icon={ListChecks} title="Choose your channels">
+            Only hear from the organisations you choose through the channels you subscribe to.
           </Point>
           <Point icon={Smartphone} title="Kept on this phone">
             Your subscriptions live on this phone. If you delete Nudge or lose the phone, they are
             lost and cannot be recovered yet.
           </Point>
         </View>
-
-        <Alert icon={FlaskConical} role="none">
-          <AlertTitle>This is a demo</AlertTitle>
-          <AlertDescription>
-            The organisations and nudges are samples. Nothing leaves this phone, and everything
-            starts again when the app reloads.
-          </AlertDescription>
-        </Alert>
 
         {target !== null ? (
           <Alert icon={Link2} role={params.sample === undefined ? 'none' : 'alert'}>
@@ -126,14 +121,12 @@ export default function WelcomeScreen() {
       </View>
 
       <View style={styles.actions}>
+        {failure === null ? null : (
+          <ErrorNotice error={failure} action="Nudge could not start" />
+        )}
         <Button size="lg" onPress={begin}>
           <Text>{target === null ? 'Get started' : 'Continue to the channel'}</Text>
         </Button>
-        {target === null ? (
-          <Button variant="ghost" onPress={openSampleLink}>
-            <Text style={{ color: colors.primary }}>Arrive from a sample join link</Text>
-          </Button>
-        ) : null}
       </View>
     </ScrollView>
   );

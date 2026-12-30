@@ -84,6 +84,8 @@ export function nudgeDocument(build: (block: DocumentBuilder) => NudgeBlock[]): 
       width: 'default',
       aspect: 'none',
       radius: 'none',
+      description: '',
+      decorative: false,
       ...options,
     }),
     group: (blocks, options) => ({

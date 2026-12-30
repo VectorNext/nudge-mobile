@@ -201,7 +201,14 @@
                 "aspect": { "$ref": "#/$defs/aspectRatio" },
                 "radius": { "$ref": "#/$defs/radius" },
                 "borderColor": { "$ref": "#/$defs/textColor" },
-                "borderWidth": { "$ref": "#/$defs/borderWidth" }
+                "borderWidth": { "$ref": "#/$defs/borderWidth" },
+                "description": {
+                    "type": "string",
+                    "maxLength": 250
+                },
+                "decorative": {
+                    "type": "boolean"
+                }
             }
         },
         "separator": {

@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { Image, Text, useWindowDimensions, View } from 'react-native';
 
 import type { NudgeMedia } from '@/lib/api/types';
@@ -185,16 +185,17 @@ function Separator({ block }: { block: SeparatorBlock }) {
 }
 
 /**
- * A picture bundled with the app, found by its media id.
- *
- * The nudge format has no description for an image and no way to mark one as
- * decoration. A screen reader is told that an image is here and that it has
- * no description. A file name is never read out in place of one.
+ * A picture found by its media id. A decorative image is hidden from a
+ * screen reader. Any other image is announced with its description. A file
+ * name is never read out in place of one.
  */
 function Picture({ block }: { block: ImageBlock }) {
   const picture = useContext(MediaContext)[block.media];
+  const decorative = block.decorative === true;
+  const description = block.description?.trim() ?? '';
+  const [failed, setFailed] = useState(false);
 
-  if (picture === undefined) {
+  if (picture === undefined || failed) {
     return (
       <View
         style={[
@@ -216,15 +217,23 @@ function Picture({ block }: { block: ImageBlock }) {
 
   return (
     <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel="Image. No description was provided."
+      accessible={!decorative}
+      accessibilityRole={decorative ? undefined : 'image'}
+      accessibilityLabel={
+        decorative
+          ? undefined
+          : description === ''
+            ? 'Image. No description was provided.'
+            : description
+      }
+      aria-hidden={decorative}
       style={imageFrameStyle(block)}>
       <Image
         accessible={false}
         source={picture.source}
         resizeMode="cover"
         style={imageStyle(block, picture)}
+        onError={() => setFailed(true)}
       />
     </View>
   );

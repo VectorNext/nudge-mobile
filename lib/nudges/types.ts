@@ -73,6 +73,8 @@ export type ImageBlock = {
   radius: GroupRadius;
   borderColor?: TextColor;
   borderWidth?: BorderWidth;
+  description?: string;
+  decorative?: boolean;
 };
 
 export type GroupBlock = {

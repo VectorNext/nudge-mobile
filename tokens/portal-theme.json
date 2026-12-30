@@ -3,9 +3,9 @@
   "radius": "0.5rem",
   "light": {
     "background": {
-      "oklch": "oklch(0.975 0.005 200)",
-      "hex": "#f3f8f8",
-      "rgb": "243 248 248",
+      "oklch": "oklch(1 0 0)",
+      "hex": "#ffffff",
+      "rgb": "255 255 255",
       "inGamut": true
     },
     "foreground": {
@@ -110,6 +110,18 @@
       "rgb": "246 252 246",
       "inGamut": true
     },
+    "warning": {
+      "oklch": "oklch(0.55 0.16 55)",
+      "hex": "#b55000",
+      "rgb": "181 80 0",
+      "inGamut": false
+    },
+    "warning-foreground": {
+      "oklch": "oklch(0.985 0.01 80)",
+      "hex": "#fefaf3",
+      "rgb": "254 250 243",
+      "inGamut": true
+    },
     "border": {
       "oklch": "oklch(0.91 0.01 200)",
       "hex": "#dae3e4",
@@ -117,15 +129,27 @@
       "inGamut": true
     },
     "input": {
-      "oklch": "oklch(0.91 0.01 200)",
-      "hex": "#dae3e4",
-      "rgb": "218 227 228",
+      "oklch": "oklch(0.62 0.02 200)",
+      "hex": "#798a8b",
+      "rgb": "121 138 139",
       "inGamut": true
     },
     "ring": {
       "oklch": "oklch(0.55 0.08 195)",
       "hex": "#2a8080",
       "rgb": "42 128 128",
+      "inGamut": true
+    },
+    "grey": {
+      "oklch": "oklch(0.96 0 0)",
+      "hex": "#f2f2f2",
+      "rgb": "242 242 242",
+      "inGamut": true
+    },
+    "grey-border": {
+      "oklch": "oklch(0.88 0 0)",
+      "hex": "#d7d7d7",
+      "rgb": "215 215 215",
       "inGamut": true
     },
     "chart-1": {
@@ -316,6 +340,18 @@
       "rgb": "9 27 10",
       "inGamut": true
     },
+    "warning": {
+      "oklch": "oklch(0.72 0.15 60)",
+      "hex": "#e78b30",
+      "rgb": "231 139 48",
+      "inGamut": true
+    },
+    "warning-foreground": {
+      "oklch": "oklch(0.22 0.04 55)",
+      "hex": "#291507",
+      "rgb": "41 21 7",
+      "inGamut": true
+    },
     "border": {
       "oklch": "oklch(0.32 0.015 210)",
       "hex": "#2a3537",
@@ -323,15 +359,27 @@
       "inGamut": true
     },
     "input": {
-      "oklch": "oklch(0.32 0.015 210)",
-      "hex": "#2a3537",
-      "rgb": "42 53 55",
+      "oklch": "oklch(0.55 0.02 210)",
+      "hex": "#657578",
+      "rgb": "101 117 120",
       "inGamut": true
     },
     "ring": {
       "oklch": "oklch(0.7 0.09 190)",
       "hex": "#52b0ab",
       "rgb": "82 176 171",
+      "inGamut": true
+    },
+    "grey": {
+      "oklch": "oklch(0.25 0 0)",
+      "hex": "#222222",
+      "rgb": "34 34 34",
+      "inGamut": true
+    },
+    "grey-border": {
+      "oklch": "oklch(0.42 0 0)",
+      "hex": "#4d4d4d",
+      "rgb": "77 77 77",
       "inGamut": true
     },
     "chart-1": {

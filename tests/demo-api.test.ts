@@ -13,7 +13,7 @@ describe('the sample API', () => {
 
     await api.subscribe(CHANNELS.fixtures, {});
 
-    expect(ids(await api.listInbox())).toEqual([NUDGES.matchDay]);
+    expect(ids(await api.listInbox())).toEqual([]);
     expect((await api.listSubscriptions())[0].channels[0].id).toBe(CHANNELS.fixtures);
   });
 
@@ -44,9 +44,9 @@ describe('the sample API', () => {
     const api = newApi();
     await api.subscribe(CHANNELS.fixtures, {});
 
-    expect(ids(await api.listInbox())).toEqual([NUDGES.matchDay]);
-    expect(ids(await api.listInbox({ refresh: true }))).toEqual([NUDGES.roundEight, NUDGES.matchDay]);
-    expect(ids(await api.listInbox())).toEqual([NUDGES.roundEight, NUDGES.matchDay]);
+    expect(ids(await api.listInbox())).toEqual([]);
+    expect(ids(await api.listInbox({ refresh: true }))).toEqual([NUDGES.roundEight]);
+    expect(ids(await api.listInbox())).toEqual([NUDGES.roundEight]);
   });
 
   it('rejects a subscription to a paused channel', async () => {
@@ -124,6 +124,6 @@ describe('resetting the demo', () => {
     api.reset();
     await api.subscribe(CHANNELS.fixtures, {});
 
-    expect(ids(await api.listInbox())).toEqual([NUDGES.matchDay]);
+    expect(ids(await api.listInbox())).toEqual([]);
   });
 });

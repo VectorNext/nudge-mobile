@@ -54,10 +54,9 @@ export type FixtureNudge = {
   preview: string;
   types: NudgeType[];
   /**
-   * When the nudge reaches a subscriber. A number is how many minutes before
-   * they subscribed it was sent, and it is in the inbox as soon as they
-   * subscribe. `refresh` nudges arrive one at a time, each time the inbox is
-   * refreshed.
+   * When the nudge reaches a subscriber. A number means it was sent before
+   * they subscribed, so joining never puts it in the inbox. `refresh` nudges
+   * arrive one at a time, each time the inbox is refreshed.
    */
   arrives: number | 'refresh';
   content: NudgeDocument;
@@ -443,7 +442,7 @@ export const nudges: FixtureNudge[] = [
     title: 'Ground closures this weekend',
     preview: 'Eastside Reserve is closed on Saturday. Matches there move to Harbour Park.',
     types: ['announcement'],
-    arrives: 5 * HOUR,
+    arrives: 'refresh',
     content: nudgeDocument((block) => [
       block.heading(2, 'Ground closures this weekend'),
       block.text([
