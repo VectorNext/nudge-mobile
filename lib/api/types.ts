@@ -59,9 +59,16 @@ export type Channel = {
   subscribed: boolean;
 };
 
+/** Another organisation this one has agreed to work with. */
+export type Affiliate = OrganisationBranding & {
+  category: OrganisationCategory;
+  description: string | null;
+};
+
 /** An organisation's page. `channels` holds its live channels only. */
 export type Organisation = OrganisationSummary & {
   channels: Channel[];
+  affiliates: Affiliate[];
 };
 
 export type QuestionOption = {

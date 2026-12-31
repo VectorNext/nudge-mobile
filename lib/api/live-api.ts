@@ -8,6 +8,7 @@ import {
 } from '@/lib/credentials';
 import {
   ApiError,
+  type Affiliate,
   type Answers,
   type Channel,
   type ImageAsset,
@@ -65,6 +66,14 @@ function relaySources(value: unknown): RelaySource[] {
       accepted: typeof row.accepted === 'boolean' ? row.accepted : undefined,
     };
   });
+}
+
+function affiliate(value: Json): Affiliate {
+  return {
+    ...branding(value),
+    category: value.category as OrganisationCategory,
+    description: typeof value.description === 'string' ? value.description : null,
+  };
 }
 
 function channel(value: Json): Channel {
@@ -186,6 +195,7 @@ export class LiveApi implements NudgeApi {
         banner: image(row.banner),
         subscribedChannelCount: Number(row.subscribed_channel_count ?? 0),
         channels: ((row.channels as Json[]) ?? []).map(channel),
+        affiliates: ((row.affiliates as Json[]) ?? []).map(affiliate),
       };
     });
   }

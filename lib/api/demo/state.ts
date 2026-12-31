@@ -302,6 +302,7 @@ export function getOrganisation(state: DemoState, slug: string): Organisation {
   return {
     ...summaryOf(state, organisation),
     channels: liveChannelsOf(slug).map((channel) => channelView(state, channel)),
+    affiliates: [],
   };
 }
 
