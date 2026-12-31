@@ -6,7 +6,7 @@ import { radius, spacing, typeScale, useTheme } from '@/lib/theme';
 import { FONT_FAMILY } from '@/lib/theme/fonts';
 
 export type BadgeProps = React.ComponentProps<typeof View> & {
-  variant?: 'default' | 'secondary' | 'outline' | 'destructive';
+  variant?: 'default' | 'secondary' | 'outline' | 'destructive' | 'success';
   asChild?: boolean;
 };
 
@@ -31,6 +31,7 @@ export function Badge({ variant = 'default', asChild, style, ...props }: BadgePr
     secondary: [colors.secondary, colors.secondaryForeground],
     outline: [colors.card, colors.mutedForeground],
     destructive: [colors.destructive, '#ffffff'],
+    success: [colors.success, colors.successForeground],
   }[variant];
   return (
     <TextStyleContext.Provider value={{ ...typeScale.xs, fontFamily: FONT_FAMILY.medium, color }}>

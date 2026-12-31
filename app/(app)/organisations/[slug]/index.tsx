@@ -1,5 +1,5 @@
 import { Link, useLocalSearchParams } from 'expo-router';
-import { Check, ChevronRight, Megaphone, Search, SearchX, Users } from 'lucide-react-native';
+import { ChevronRight, Megaphone, Search, SearchX, Users } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { OrganisationAvatar } from '@/components/organisation-avatar';
 import { OrganisationHeader } from '@/components/organisation-header';
 import { ErrorState, LoadingRows } from '@/components/states';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { CardRow } from '@/components/ui/card';
 import { Empty } from '@/components/ui/empty';
 import { Icon } from '@/components/ui/icon';
@@ -63,12 +64,9 @@ function ChannelRow({ organisation, channel }: { organisation: string; channel: 
           )}
           {relays === null ? null : <Text variant="muted">{relays}</Text>}
           {channel.subscribed ? (
-            <View style={styles.subscribed}>
-              <Icon as={Check} size={14} color={colors.primary} />
-              <Text variant="small" style={{ color: colors.primary }}>
-                Subscribed
-              </Text>
-            </View>
+            <Badge variant="success" style={styles.subscribed}>
+              <Text>Subscribed</Text>
+            </Badge>
           ) : null}
         </View>
         <View style={styles.arrow}>
@@ -297,10 +295,5 @@ const styles = StyleSheet.create({
   channelName: { fontFamily: FONT_FAMILY.semibold, lineHeight: typeScale.sm.lineHeight },
   channelDescription: { lineHeight: 18 },
   arrow: { alignSelf: 'center' },
-  subscribed: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingTop: spacing.xs,
-  },
+  subscribed: { alignSelf: 'flex-start', marginTop: spacing.sm },
 });

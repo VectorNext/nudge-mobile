@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { OrganisationAvatar } from '@/components/organisation-avatar';
+import { Badge } from '@/components/ui/badge';
 import { CardRow } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -19,6 +20,7 @@ const styles = StyleSheet.create({
   arrow: { alignSelf: 'center' },
   category: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   label: { flex: 1 },
+  badge: { alignSelf: 'flex-start', marginTop: spacing.xs },
 });
 
 /** An organisation in a list. The whole card is one link to its page. */
@@ -49,9 +51,9 @@ export function OrganisationCard({ organisation }: { organisation: OrganisationS
             </Text>
           </View>
           {subscribed === null ? null : (
-            <Text variant="small" style={{ color: colors.primary }}>
-              {subscribed}
-            </Text>
+            <Badge variant="success" style={styles.badge}>
+              <Text>{subscribed}</Text>
+            </Badge>
           )}
         </View>
         <View style={styles.arrow}>

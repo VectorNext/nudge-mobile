@@ -31,6 +31,8 @@ function colorsFor(scheme: ColorScheme) {
     border: source.border.hex,
     destructive: source.destructive.hex,
     destructiveForeground: source['destructive-foreground'].hex,
+    success: source.success.hex,
+    successForeground: source['success-foreground'].hex,
     input: source.input.hex,
     ring: source.ring.hex,
   };
