@@ -14,6 +14,16 @@ const styles = StyleSheet.create({
   footer: { flexDirection: 'row', alignItems: 'center' },
 });
 
+/** The portal paints a hovered link row with accent at half strength. */
+function pressedFill(hex: string): string {
+  const value = hex.replace('#', '');
+  const r = Number.parseInt(value.slice(0, 2), 16);
+  const g = Number.parseInt(value.slice(2, 4), 16);
+  const b = Number.parseInt(value.slice(4, 6), 16);
+
+  return `rgba(${r}, ${g}, ${b}, 0.5)`;
+}
+
 type ViewProps = React.ComponentProps<typeof View>;
 
 export function Card({ style, ...props }: ViewProps) {
@@ -42,7 +52,7 @@ export function CardRow({ style, ...props }: React.ComponentProps<typeof Pressab
         styles.inset,
         styles.row,
         {
-          backgroundColor: state.pressed ? colors.accent : colors.card,
+          backgroundColor: state.pressed ? pressedFill(colors.accent) : colors.card,
           borderColor: colors.border,
         },
         typeof style === 'function' ? style(state) : style,
