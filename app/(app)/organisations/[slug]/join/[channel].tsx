@@ -18,12 +18,13 @@ import { useResource } from '@/lib/api/hooks';
 import { ApiError, type JoinChannel } from '@/lib/api/types';
 import { formatRelayDisclosure, formatRelaySource } from '@/lib/format';
 import { iconFor } from '@/lib/icons';
-import { pageInset, radius, spacing, useTheme } from '@/lib/theme';
+import { pageInset, radius, spacing, typeScale, useTheme } from '@/lib/theme';
+import { FONT_FAMILY } from '@/lib/theme/fonts';
 
 /**
  * What a join link, a QR code, or a channel on an organisation's page leads
  * to. It shows the channel and what comes with it, and waits. A person is
- * subscribed only when they press Subscribe, and only to this channel.
+ * subscribed only when they press Subscribe to channel, and only to this channel.
  */
 export default function JoinChannelScreen() {
   const insets = useSafeAreaInsets();
@@ -64,9 +65,12 @@ export default function JoinChannelScreen() {
         </View>
         <View style={styles.heading}>
           <Text variant="h2" aria-level={1}>
-            {data.channel.subscribed
-              ? `You are subscribed to ${data.channel.name} from ${data.organisation.name}`
-              : `Subscribe to ${data.channel.name} from ${data.organisation.name}`}
+            {data.channel.subscribed ? 'You are subscribed to ' : 'Subscribe to '}
+            <Text style={[styles.headingName, { color: colors.primary }]}>{data.channel.name}</Text>
+            {' from '}
+            <Text style={[styles.headingName, { color: colors.primary }]}>
+              {data.organisation.name}
+            </Text>
           </Text>
           {data.channel.description === null ? null : (
             <Text style={{ color: colors.mutedForeground }}>{data.channel.description}</Text>
@@ -157,12 +161,8 @@ function Subscribe({ join }: { join: JoinChannel }) {
 
       <View style={styles.actions}>
         <Button size="lg" disabled={submitting} aria-busy={submitting} onPress={subscribe}>
-          <Text>{submitting ? 'Subscribing…' : `Subscribe to ${join.channel.name}`}</Text>
+          <Text>{submitting ? 'Subscribing…' : 'Subscribe to channel'}</Text>
         </Button>
-        <Text variant="muted" style={styles.subscriptionNote}>
-          You subscribe to this channel only, and can leave at any time. Joining does not put
-          earlier nudges in your inbox.
-        </Text>
       </View>
     </>
   );
@@ -226,9 +226,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   heading: { gap: spacing.sm },
+  headingName: {
+    fontFamily: FONT_FAMILY.semibold,
+    fontSize: typeScale.xxl.fontSize,
+    lineHeight: typeScale.xxl.lineHeight,
+    letterSpacing: -0.6,
+  },
   questions: { gap: spacing.md },
   actions: { gap: spacing.md },
-  subscriptionNote: { textAlign: 'center' },
   unavailable: { justifyContent: 'center' },
   unavailableActions: { gap: spacing.sm, alignSelf: 'stretch' },
 });
