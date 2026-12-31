@@ -99,9 +99,9 @@
       "inGamut": false
     },
     "success": {
-      "oklch": "oklch(0.55 0.15 145)",
-      "hex": "#278733",
-      "rgb": "39 135 51",
+      "oklch": "oklch(0.54 0.15 145)",
+      "hex": "#248430",
+      "rgb": "36 132 48",
       "inGamut": true
     },
     "success-foreground": {

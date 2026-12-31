@@ -28,6 +28,7 @@ const PAIRS: [ThemeColor, ThemeColor, number][] = [
   ['primary', 'accent', TEXT],
   ['primary-foreground', 'primary', TEXT],
   ['secondary-foreground', 'secondary', TEXT],
+  ['success-foreground', 'success', TEXT],
   ['popover-foreground', 'popover', TEXT],
   ['accent-foreground', 'accent', TEXT],
   // The keyboard focus outline on controls and reader menu items.
