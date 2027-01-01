@@ -314,14 +314,17 @@ export function getJoinChannel(state: DemoState, organisationSlug: string, chann
     throw new ApiError('channel_unavailable', 'This channel is not taking subscribers.');
   }
 
+  const questions = channel.questions.flatMap((id) => {
+    const question = questionById.get(id);
+
+    return question === undefined ? [] : [{ ...question }];
+  });
+
   return {
     organisation: brandingOf(organisationOf(channel)),
     channel: channelView(state, channel),
-    questions: channel.questions.flatMap((id) => {
-      const question = questionById.get(id);
-
-      return question === undefined ? [] : [{ ...question }];
-    }),
+    questions,
+    asksQuestions: questions.length > 0,
   };
 }
 

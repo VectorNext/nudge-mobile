@@ -93,6 +93,8 @@ export type JoinChannel = {
   organisation: OrganisationBranding;
   channel: Channel;
   questions: Question[];
+  /** Whether the channel asks a question. The questions themselves stay empty until asking is built. */
+  asksQuestions: boolean;
 };
 
 export type SubscribedChannel = {

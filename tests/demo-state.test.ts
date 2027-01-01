@@ -364,7 +364,9 @@ describe('a join link', () => {
       organisation: { name: 'Harbour City Rovers FC' },
       channel: { name: 'Fixtures', subscribed: false, relaySources: [] },
       questions: [{ id: QUESTIONS.teams, multiple: true }],
+      asksQuestions: true,
     });
+    expect(getJoinChannel(state, ROVERS_SLUG, CHANNELS.clubNews).asksQuestions).toBe(false);
     expect(getJoinChannel(state, ROVERS_SLUG, CHANNELS.clubNews).channel.relaySources).toEqual([
       { channel: 'Association notices', organisation: 'Harbour District Football Association' },
     ]);

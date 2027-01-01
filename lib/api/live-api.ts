@@ -212,6 +212,7 @@ export class LiveApi implements NudgeApi {
         organisation: branding(row.organisation as Json),
         channel: channel(row.channel as Json),
         questions: [],
+        asksQuestions: row.asks_questions === true,
       };
     } catch (error) {
       if (error instanceof ApiError && error.kind === 'not_found') {

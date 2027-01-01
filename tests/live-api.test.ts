@@ -165,6 +165,32 @@ describe('the live API', () => {
     expect(mockMemory.get('nudge.credentials')).toContain('access-1');
   });
 
+  it('reads whether a channel asks a question without the questions', async () => {
+    mockMemory.set('nudge.credentials', JSON.stringify(credentials));
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      jsonResponse(200, {
+        data: {
+          organisation: { slug: 'harbour', name: 'Harbour', logo: null },
+          channel: {
+            id: 'channel-1',
+            name: 'Fixtures',
+            description: null,
+            icon: 'calendar',
+            subscribed: false,
+            relay_sources: [],
+          },
+          asks_questions: true,
+        },
+      })
+    );
+    const api = new LiveApi();
+
+    await expect(api.getJoinChannel('harbour', 'channel-1')).resolves.toMatchObject({
+      asksQuestions: true,
+      questions: [],
+    });
+  });
+
   it('subscribes without sending earlier nudges and reads only this inbox', async () => {
     mockMemory.set('nudge.credentials', JSON.stringify(credentials));
     const fetchMock = jest
