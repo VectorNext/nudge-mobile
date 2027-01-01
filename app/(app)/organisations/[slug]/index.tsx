@@ -1,5 +1,5 @@
 import { Link, useLocalSearchParams } from 'expo-router';
-import { ChevronRight, Megaphone, Search, SearchX, Users } from 'lucide-react-native';
+import { ChevronRight, Megaphone, Search, SearchX, Share2, Users } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,14 +17,26 @@ import { Text } from '@/components/ui/text';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useResource } from '@/lib/api/hooks';
 import type { Affiliate, Channel } from '@/lib/api/types';
-import { formatRelayDisclosure } from '@/lib/format';
 import { iconFor } from '@/lib/icons';
 import { categoryFor } from '@/lib/labels';
 import { matchesQuery } from '@/lib/matches-query';
-import { pageInset, radius, spacing, typeScale, useTheme } from '@/lib/theme';
+import { pageInset, radius, spacing, THEME, typeScale, useTheme } from '@/lib/theme';
 import { FONT_FAMILY } from '@/lib/theme/fonts';
 
 type OrganisationTab = 'channels' | 'affiliates';
+
+/** An accent circle with the channel icon in place of an organisation initial. */
+function ChannelIcon({ name }: { name: string }) {
+  const { colors } = useTheme();
+
+  return (
+    <View
+      aria-hidden
+      style={[styles.channelIcon, { backgroundColor: colors.accent, borderColor: colors.border }]}>
+      <Icon as={iconFor(name)} size={16} color={THEME.light.primary} />
+    </View>
+  );
+}
 
 /**
  * A live channel on an organisation's page. The row leads to the channel,
@@ -32,7 +44,7 @@ type OrganisationTab = 'channels' | 'affiliates';
  */
 function ChannelRow({ organisation, channel }: { organisation: string; channel: Channel }) {
   const { colors } = useTheme();
-  const relays = formatRelayDisclosure(channel.relaySources);
+  const relays = channel.relaySources.length > 0;
 
   return (
     <Link
@@ -42,19 +54,22 @@ function ChannelRow({ organisation, channel }: { organisation: string; channel: 
       }}
       asChild>
       <CardRow
-        style={styles.channel}
+        style={StyleSheet.flatten([
+          styles.channel,
+          channel.description === null && !relays && !channel.subscribed
+            ? styles.channelCentered
+            : null,
+        ])}
         accessibilityLabel={[
           channel.name,
           channel.subscribed ? 'Subscribed' : 'Not subscribed',
           channel.description,
-          relays,
+          relays ? 'Includes relays' : null,
         ]
           .filter((part): part is string => part !== null)
           .map((part) => part.replace(/\.$/, ''))
           .join('. ')}>
-        <View aria-hidden style={[styles.channelIcon, { backgroundColor: colors.accent }]}>
-          <Icon as={iconFor(channel.icon)} size={14} color={colors.primary} />
-        </View>
+        <ChannelIcon name={channel.icon} />
         <View style={styles.channelCopy}>
           <Text style={styles.channelName}>{channel.name}</Text>
           {channel.description === null ? null : (
@@ -62,7 +77,13 @@ function ChannelRow({ organisation, channel }: { organisation: string; channel: 
               {channel.description}
             </Text>
           )}
-          {relays === null ? null : <Text variant="muted">{relays}</Text>}
+          {relays ? (
+            <View style={styles.channelMarks}>
+              <View aria-hidden>
+                <Icon as={Share2} size={16} color={colors.mutedForeground} />
+              </View>
+            </View>
+          ) : null}
           {channel.subscribed ? (
             <Badge variant="success" style={styles.subscribed}>
               <Text>Subscribed</Text>
@@ -284,15 +305,19 @@ const styles = StyleSheet.create({
   searchIcon: { position: 'absolute', left: spacing.md, zIndex: 10 },
   searchInput: { paddingLeft: 40 },
   channel: { alignItems: 'flex-start' },
+  channelCentered: { alignItems: 'center' },
   channelIcon: {
-    width: 28,
-    height: 28,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
     borderRadius: radius.full,
+    borderWidth: 1,
   },
   channelCopy: { flex: 1, gap: spacing.xxs },
   channelName: { fontFamily: FONT_FAMILY.semibold, lineHeight: typeScale.sm.lineHeight },
+  channelMarks: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xs },
   channelDescription: { lineHeight: 18 },
   arrow: { alignSelf: 'center' },
   subscribed: { alignSelf: 'flex-start', marginTop: spacing.sm },

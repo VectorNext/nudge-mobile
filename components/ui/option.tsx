@@ -67,10 +67,12 @@ function RadioOption({ value, label, style }: RowProps & { value: string }) {
 
 function CheckboxOption({
   label,
+  description,
   checked,
   onCheckedChange,
   style,
 }: RowProps & {
+  description?: string;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
 }) {
@@ -80,9 +82,14 @@ function CheckboxOption({
       tabIndex={-1}
       onPress={() => onCheckedChange(!checked)}
       style={({ pressed }) => [styles.row, pressed && styles.pressed, style]}>
-      <Checkbox checked={checked} onCheckedChange={onCheckedChange} aria-label={label} />
+      <Checkbox
+        checked={checked}
+        onCheckedChange={onCheckedChange}
+        aria-label={description ? `${label}. ${description}` : label}
+      />
       <View aria-hidden style={styles.label}>
         <Text>{label}</Text>
+        {description ? <Text variant="muted">{description}</Text> : null}
       </View>
     </Pressable>
   );

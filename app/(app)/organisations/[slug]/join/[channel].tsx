@@ -1,6 +1,6 @@
 import { Link, router, useLocalSearchParams } from 'expo-router';
-import { CircleCheck, CircleSlash, Share2 } from 'lucide-react-native';
-import { useState } from 'react';
+import { CircleCheck, CircleHelp, CircleSlash, Share2, type LucideIcon } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,11 +12,12 @@ import { Button } from '@/components/ui/button';
 import { Empty } from '@/components/ui/empty';
 import { Icon } from '@/components/ui/icon';
 import { CheckboxOption } from '@/components/ui/option';
+import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
+import { ToggleGroup, ToggleGroupIcon, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { api } from '@/lib/api';
 import { useResource } from '@/lib/api/hooks';
-import { ApiError, type JoinChannel } from '@/lib/api/types';
-import { formatRelayDisclosure, formatRelaySource } from '@/lib/format';
+import { ApiError, type JoinChannel, type RelaySource } from '@/lib/api/types';
 import { iconFor } from '@/lib/icons';
 import { pageInset, radius, spacing, typeScale, useTheme } from '@/lib/theme';
 import { FONT_FAMILY } from '@/lib/theme/fonts';
@@ -60,7 +61,7 @@ export default function JoinChannelScreen() {
         <View style={styles.identities}>
           <OrganisationAvatar organisation={data.organisation} size={52} />
           <View aria-hidden style={[styles.channelIcon, { backgroundColor: colors.accent }]}>
-            <Icon as={iconFor(data.channel.icon)} size={16} color={colors.primary} />
+            <Icon as={iconFor(data.channel.icon)} size={14} color={colors.primary} />
           </View>
         </View>
         <View style={styles.heading}>
@@ -78,24 +79,23 @@ export default function JoinChannelScreen() {
         </View>
       </View>
 
-      {data.channel.relaySources.length === 0 ? null : (
-        <Alert icon={Share2} role="none">
-          <AlertTitle>{formatRelayDisclosure(data.channel.relaySources)}</AlertTitle>
-          <AlertDescription>
-            {data.organisation.name} passes these on. They arrive in your inbox marked with where
-            they came from.
-          </AlertDescription>
-        </Alert>
+      {data.channel.subscribed ? (
+        <>
+          <ChannelNotices sources={data.channel.relaySources} asksQuestions={data.asksQuestions} listSources />
+          <Subscribed join={data} />
+        </>
+      ) : (
+        <Subscribe join={data} />
       )}
-
-      {data.channel.subscribed ? <Subscribed join={data} /> : <Subscribe join={data} />}
     </ScrollView>
   );
 }
 
+type ChannelTab = 'relays' | 'questions';
+
 function Subscribe({ join }: { join: JoinChannel }) {
-  const { colors } = useTheme();
   const sources = join.channel.relaySources.filter((source) => source.id !== undefined);
+  const [tab, setTab] = useState<ChannelTab>('relays');
   const [accepted, setAccepted] = useState<string[]>(sources.map((source) => source.id as string));
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<ApiError | null>(null);
@@ -122,32 +122,12 @@ function Subscribe({ join }: { join: JoinChannel }) {
   };
 
   return (
-    <>
-      {sources.length === 0 ? null : (
-        <View style={styles.questions}>
-          <Text variant="h3" aria-level={2}>
-            Relayed updates
-          </Text>
-          <Text style={{ color: colors.mutedForeground }}>
-            These sources are included unless you turn one off. A source added later needs your
-            agreement before it reaches you.
-          </Text>
-          {sources.map((source) => (
-            <CheckboxOption
-              key={source.id}
-              label={formatRelaySource(source)}
-              checked={accepted.includes(source.id as string)}
-              onCheckedChange={(checked) =>
-                setAccepted((current) =>
-                  checked
-                    ? [...current, source.id as string]
-                    : current.filter((id) => id !== source.id)
-                )
-              }
-            />
-          ))}
-        </View>
-      )}
+    <View style={styles.subscribe}>
+      <View style={styles.actions}>
+        <Button size="lg" disabled={submitting} aria-busy={submitting} onPress={subscribe}>
+          <Text>{submitting ? 'Subscribing…' : 'Subscribe to channel'}</Text>
+        </Button>
+      </View>
 
       {failure === null || failure.kind === 'channel_unavailable' ? null : (
         <ErrorNotice error={failure} action="You were not subscribed" />
@@ -159,12 +139,129 @@ function Subscribe({ join }: { join: JoinChannel }) {
         </Alert>
       ) : null}
 
-      <View style={styles.actions}>
-        <Button size="lg" disabled={submitting} aria-busy={submitting} onPress={subscribe}>
-          <Text>{submitting ? 'Subscribing…' : 'Subscribe to channel'}</Text>
-        </Button>
+      <ChannelNotices sources={join.channel.relaySources} asksQuestions={join.asksQuestions} />
+
+      {sources.length === 0 ? null : (
+        <View style={styles.tabs}>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            aria-label="Channel"
+            value={tab}
+            onValueChange={(value) => {
+              if (value === 'relays' || value === 'questions') {
+                setTab(value);
+              }
+            }}>
+            <ToggleGroupItem value="relays" isFirst>
+              <ToggleGroupIcon as={Share2} size={16} />
+              <Text>Relays</Text>
+            </ToggleGroupItem>
+            <ToggleGroupItem value="questions" isLast>
+              <ToggleGroupIcon as={CircleHelp} size={16} />
+              <Text>Questions</Text>
+            </ToggleGroupItem>
+          </ToggleGroup>
+          {tab === 'relays' ? (
+            <View style={styles.relayChoices}>
+              <Text variant="h4" aria-level={2}>
+                Relays nudges from
+              </Text>
+              {sources.map((source) => (
+                <CheckboxOption
+                  key={source.id}
+                  label={source.channel}
+                  description={source.organisation}
+                  checked={accepted.includes(source.id as string)}
+                  onCheckedChange={(checked) =>
+                    setAccepted((current) =>
+                      checked
+                        ? [...current, source.id as string]
+                        : current.filter((id) => id !== source.id)
+                    )
+                  }
+                />
+              ))}
+            </View>
+          ) : null}
+        </View>
+      )}
+    </View>
+  );
+}
+
+function ChannelNotices({
+  sources,
+  asksQuestions,
+  listSources = false,
+}: {
+  sources: RelaySource[];
+  asksQuestions: boolean;
+  listSources?: boolean;
+}) {
+  if (sources.length === 0 && !asksQuestions) {
+    return null;
+  }
+
+  const showRelay = sources.length > 0;
+
+  return (
+    <View>
+      {showRelay ? <RelayNotice sources={sources} listSources={listSources} /> : null}
+      {showRelay && asksQuestions ? <Separator /> : null}
+      {asksQuestions ? <QuestionNotice /> : null}
+    </View>
+  );
+}
+
+function ChannelNotice({
+  icon,
+  title,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  children?: ReactNode;
+}) {
+  const { colors } = useTheme();
+
+  return (
+    <View style={styles.notice}>
+      <View aria-hidden style={styles.noticeIcon}>
+        <Icon as={icon} size={18} color={colors.foreground} />
       </View>
-    </>
+      <View style={styles.noticeCopy}>
+        <Text variant="small">{title}</Text>
+        {children}
+      </View>
+    </View>
+  );
+}
+
+function QuestionNotice() {
+  return <ChannelNotice icon={CircleHelp} title="Wants to know more about you" />;
+}
+
+function RelayNotice({
+  sources,
+  listSources = false,
+}: {
+  sources: RelaySource[];
+  listSources?: boolean;
+}) {
+  return (
+    <ChannelNotice
+      icon={Share2}
+      title={listSources ? 'Relays nudges from' : 'Relays nudges from other channels'}>
+      {listSources
+        ? sources.map((source) => (
+            <View key={source.id ?? `${source.channel}:${source.organisation}`} style={styles.source}>
+              <Text>{source.channel}</Text>
+              <Text variant="muted">{source.organisation}</Text>
+            </View>
+          ))
+        : null}
+    </ChannelNotice>
   );
 }
 
@@ -232,7 +329,17 @@ const styles = StyleSheet.create({
     lineHeight: typeScale.xxl.lineHeight,
     letterSpacing: -0.6,
   },
-  questions: { gap: spacing.md },
+  subscribe: { gap: spacing.md },
+  notice: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  noticeIcon: { paddingTop: spacing.xxs },
+  noticeCopy: { flex: 1, gap: spacing.xs },
+  tabs: { gap: spacing.md },
+  relayChoices: { gap: spacing.sm },
+  source: { gap: spacing.xxs },
   actions: { gap: spacing.md },
   unavailable: { justifyContent: 'center' },
   unavailableActions: { gap: spacing.sm, alignSelf: 'stretch' },

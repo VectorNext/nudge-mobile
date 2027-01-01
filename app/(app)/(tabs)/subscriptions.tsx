@@ -66,7 +66,7 @@ function ChannelCard({
     <Card style={styles.channelCard}>
       <View style={styles.channelHeader}>
         <View aria-hidden style={[styles.channelIcon, { backgroundColor: colors.accent }]}>
-          <Icon as={iconFor(channel.icon)} size={14} color={colors.primary} />
+          <Icon as={iconFor(channel.icon)} size={12} color={colors.primary} />
         </View>
         <View style={styles.channelCopy}>
           <Text variant="h4" aria-level={3}>
@@ -196,8 +196,8 @@ const styles = StyleSheet.create({
   channelCard: { gap: spacing.md, paddingHorizontal: spacing.lg },
   channelHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   channelIcon: {
-    width: 28,
-    height: 28,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.full,
