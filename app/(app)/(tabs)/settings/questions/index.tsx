@@ -72,13 +72,13 @@ function QuestionRow({ question }: { question: SubscriberQuestion }) {
  */
 export default function SettingsQuestionsScreen() {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, canvas } = useTheme();
   const questions = useResource('questions', (api) => api.listQuestions());
   const [tab, setTab] = useState<QuestionsTab>('unanswered');
 
   if (questions.data === undefined) {
     return (
-      <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <View style={[styles.screen, { backgroundColor: canvas }]}>
         {questions.error === undefined ? (
           <LoadingRows rows={3} />
         ) : (
@@ -100,7 +100,7 @@ export default function SettingsQuestionsScreen() {
 
   return (
     <ScrollView
-      style={[styles.screen, { backgroundColor: colors.background }]}
+      style={[styles.screen, { backgroundColor: canvas }]}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}>
       {questions.data.questions.length === 0 ? (
         <Empty

@@ -14,12 +14,15 @@ export function birthYears(now = new Date().getFullYear()): number[] {
   return years;
 }
 
-/** True when the typed digits are empty, or some allowed year still starts with them. */
-export function yearTypingAllowed(typed: string, years: number[]): boolean {
-  return typed === '' || years.some((year) => String(year).startsWith(typed));
+/** The oldest and youngest years a person aged 15 to 110 could have been born in. */
+export function birthYearBounds(now = new Date().getFullYear()): {
+  oldest: number;
+  youngest: number;
+} {
+  return { oldest: now - MAX_AGE, youngest: now - MIN_AGE };
 }
 
-/** Years whose digits start with what was typed. An empty field shows every year. */
-export function yearsMatching(typed: string, years: number[]): number[] {
-  return typed === '' ? years : years.filter((year) => String(year).startsWith(typed));
+/** True when the year is one a person aged 15 to 110 could have been born in. */
+export function isBirthYear(year: number, now = new Date().getFullYear()): boolean {
+  return birthYears(now).includes(year);
 }

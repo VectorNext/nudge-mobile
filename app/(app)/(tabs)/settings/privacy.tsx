@@ -28,7 +28,7 @@ import { FONT_FAMILY } from '@/lib/theme/fonts';
  */
 export default function SettingsPrivacyScreen() {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { canvas } = useTheme();
   const [failure, setFailure] = useState<ApiError | null>(null);
 
   const remove = async () => {
@@ -47,7 +47,7 @@ export default function SettingsPrivacyScreen() {
 
   return (
     <ScrollView
-      style={[styles.screen, { backgroundColor: colors.background }]}
+      style={[styles.screen, { backgroundColor: canvas }]}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}>
       <View style={styles.detail}>
         <Text style={styles.detailTitle}>No account</Text>

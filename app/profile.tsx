@@ -11,11 +11,12 @@ import { pageInset, spacing, useTheme } from '@/lib/theme';
 
 /**
  * The profile step after a new registration. State and postcode are required.
- * A channel link waits until this step is saved, and still does not subscribe.
+ * Back returns to welcome. A channel link waits until this step is saved, and
+ * still does not subscribe.
  */
 export default function ProfileOnboardingScreen() {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { canvas } = useTheme();
   const { started, needsProfile, pendingJoin } = useSession();
   const params = useLocalSearchParams();
   const target =
@@ -39,23 +40,32 @@ export default function ProfileOnboardingScreen() {
     }
   };
 
+  const backToWelcome = () => {
+    router.replace({
+      pathname: '/welcome',
+      params: target ?? {},
+    });
+  };
+
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScreenHeader title="Your profile" back={false} />
+    <View style={[styles.screen, { backgroundColor: canvas }]}>
+      <ScreenHeader title="Profile" onBack={backToWelcome} backgroundColor={canvas} />
       <ScrollView
+        style={styles.screen}
         contentContainerStyle={[
           styles.content,
           { paddingBottom: insets.bottom + spacing.xxl },
         ]}>
-        <Text>
+        <Text variant="muted">
           The details below are used to help organisations send you more relevant nudges.
-          Organisations never know who you are. If you do not want to provide specific details,
-          select &apos;Prefer not to say&apos;. State and Postcode are currently required.
+          Organisations never know who you are.
         </Text>
         <ProfileForm
           initialProfile={null}
           saveLabel="Save and continue"
           requireLocation
+          pinSave
+          onAccent
           onSaved={leave}
         />
       </ScrollView>

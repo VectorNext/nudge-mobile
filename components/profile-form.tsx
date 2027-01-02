@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ErrorNotice } from '@/components/states';
@@ -21,7 +21,7 @@ import {
   type SubscriberProfileUpdate,
   type SubscriberRegion,
 } from '@/lib/api/types';
-import { birthYears, yearTypingAllowed, yearsMatching } from '@/lib/birth-year';
+import { birthYearBounds, isBirthYear } from '@/lib/birth-year';
 import { radius, spacing, typeScale, useTheme } from '@/lib/theme';
 import { FONT_FAMILY } from '@/lib/theme/fonts';
 
@@ -31,7 +31,7 @@ const GENDERS: { value: SubscriberGender; label: string }[] = [
   { value: 'woman', label: 'Woman' },
   { value: 'man', label: 'Man' },
   { value: 'non_binary', label: 'Non-binary' },
-  { value: 'different_term', label: 'Different term' },
+  { value: 'different_term', label: 'Other' },
   { value: 'prefer_not_to_say', label: 'Prefer not to say' },
 ];
 
@@ -63,12 +63,14 @@ function labelFor<T extends string>(
 function FieldLabel({
   labelId,
   label,
+  required = false,
   clearLabel,
   disabled,
   onClear,
 }: {
   labelId: string;
   label: string;
+  required?: boolean;
   clearLabel: string;
   disabled: boolean;
   onClear?: () => void;
@@ -80,6 +82,9 @@ function FieldLabel({
       <Text nativeID={labelId} variant="h4" aria-level={2} style={styles.label}>
         {label}
       </Text>
+      {required ? (
+        <Text style={[styles.required, { color: colors.destructiveForeground }]}>Required</Text>
+      ) : null}
       {onClear === undefined ? null : (
         <Pressable
           role="button"
@@ -95,7 +100,25 @@ function FieldLabel({
   );
 }
 
-/** A labelled menu of choices. The closed control shows the chosen label, or a prompt. */
+function FieldError({ message, onAccent }: { message: string; onAccent: boolean }) {
+  const { colors } = useTheme();
+
+  return (
+    <Text
+      role="alert"
+      style={[
+        { color: colors.destructiveForeground },
+        onAccent && [styles.onAccent, { backgroundColor: colors.card }],
+      ]}>
+      {message}
+    </Text>
+  );
+}
+
+/**
+ * A labelled menu of choices. Closing it without choosing an item leaves the
+ * value as it was. When empty is allowed, the prompt is an item that clears it.
+ */
 function ChoiceMenu<T extends string>({
   labelId,
   label,
@@ -105,6 +128,7 @@ function ChoiceMenu<T extends string>({
   disabled,
   invalid = false,
   scroll = false,
+  allowEmpty = false,
   onChange,
 }: {
   labelId: string;
@@ -115,16 +139,29 @@ function ChoiceMenu<T extends string>({
   disabled: boolean;
   invalid?: boolean;
   scroll?: boolean;
-  onChange: (value: T) => void;
+  allowEmpty?: boolean;
+  onChange: (value: T | null) => void;
 }) {
   const { colors, scheme } = useTheme();
   const chosen = labelFor(choices, value);
 
-  const items = choices.map((choice) => (
-    <DropdownMenuItem key={choice.value} onPress={() => onChange(choice.value)}>
-      <Text>{choice.label}</Text>
-    </DropdownMenuItem>
-  ));
+  const items = (
+    <>
+      {allowEmpty ? (
+        <DropdownMenuItem
+          accessibilityLabel={placeholder}
+          accessibilityState={{ selected: value === null }}
+          onPress={() => onChange(null)}>
+          <Text>{placeholder}</Text>
+        </DropdownMenuItem>
+      ) : null}
+      {choices.map((choice) => (
+        <DropdownMenuItem key={choice.value} onPress={() => onChange(choice.value)}>
+          <Text>{choice.label}</Text>
+        </DropdownMenuItem>
+      ))}
+    </>
+  );
 
   return (
     <DropdownMenu>
@@ -160,150 +197,6 @@ function ChoiceMenu<T extends string>({
 }
 
 /**
- * A year of birth can be typed or chosen. The list filters to years that start
- * with the typed digits, and only digits that can still become a year in range
- * are kept.
- */
-function YearField({
-  labelId,
-  value,
-  disabled,
-  invalid,
-  onChange,
-}: {
-  labelId: string;
-  value: string;
-  disabled: boolean;
-  invalid: boolean;
-  onChange: (value: string) => void;
-}) {
-  const { colors, scheme } = useTheme();
-  const [open, setOpen] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const years = birthYears();
-  const matched = yearsMatching(value, years);
-  const choices =
-    value !== '' && matched.length === 0 && !years.includes(Number(value))
-      ? [Number(value), ...years]
-      : matched;
-
-  const cancelClose = () => {
-    if (closeTimer.current !== null) {
-      clearTimeout(closeTimer.current);
-      closeTimer.current = null;
-    }
-  };
-
-  useEffect(() => cancelClose, []);
-
-  return (
-    <View style={styles.yearField}>
-      <View
-        style={[
-          styles.yearControl,
-          {
-            backgroundColor: scheme === 'dark' ? `${colors.input}4d` : colors.card,
-            borderColor: invalid
-              ? colors.destructiveForeground
-              : focused
-                ? colors.ring
-                : colors.mutedForeground,
-          },
-          focused && styles.yearFocused,
-          focused && { outlineColor: colors.ring },
-        ]}>
-        <Input
-          aria-labelledby={labelId}
-          aria-invalid={invalid}
-          accessibilityLabel="Year of birth"
-          accessibilityRole="combobox"
-          accessibilityState={{ expanded: open, disabled }}
-          autoComplete="birthdate-year"
-          editable={!disabled}
-          inputMode="numeric"
-          keyboardType="number-pad"
-          maxLength={4}
-          placeholder="Type or choose a year"
-          value={value}
-          onBlur={() => {
-            setFocused(false);
-            cancelClose();
-            closeTimer.current = setTimeout(() => setOpen(false), 200);
-          }}
-          onChangeText={(typed) => {
-            const next = typed.replace(/[^0-9]/g, '').slice(0, 4);
-
-            if (!yearTypingAllowed(next, years) && !value.startsWith(next)) {
-              return;
-            }
-
-            onChange(next);
-            setOpen(true);
-          }}
-          onFocus={() => {
-            cancelClose();
-            setFocused(true);
-            setOpen(true);
-          }}
-          style={styles.yearInput}
-        />
-        <Pressable
-          role="button"
-          disabled={disabled}
-          accessibilityLabel={open ? 'Hide years of birth' : 'Show years of birth'}
-          accessibilityState={{ expanded: open, disabled }}
-          onPress={() => {
-            cancelClose();
-            setOpen((wasOpen) => !wasOpen);
-          }}
-          style={styles.yearToggle}>
-          <Icon as={ChevronDown} size={20} color={colors.mutedForeground} />
-        </Pressable>
-      </View>
-      {open ? (
-        <View
-          style={[
-            styles.yearList,
-            { backgroundColor: colors.popover, borderColor: colors.border },
-          ]}>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            nestedScrollEnabled
-            style={styles.menuList}>
-            {choices.map((choice) => {
-              const label = String(choice);
-              const selected = label === value;
-
-              return (
-                <Pressable
-                  key={label}
-                  role="button"
-                  accessibilityLabel={label}
-                  accessibilityState={{ selected }}
-                  onPress={() => {
-                    cancelClose();
-                    onChange(label);
-                    setOpen(false);
-                  }}
-                  style={({ pressed }) => [
-                    styles.yearOption,
-                    (pressed || selected) && { backgroundColor: colors.accent },
-                  ]}>
-                  <Text style={selected ? { color: colors.accentForeground } : undefined}>
-                    {label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-/**
  * Profile fields. Saving and clearing go through the API. A first-run save
  * sends only the fields that have a value, and requires a state and a
  * postcode. Settings sends every field, so a blank one is cleared.
@@ -313,16 +206,20 @@ export function ProfileForm({
   saveLabel,
   allowClear = false,
   requireLocation = false,
+  pinSave = false,
+  onAccent = false,
   onSaved,
 }: {
   initialProfile: SubscriberProfile | null;
   saveLabel: string;
   allowClear?: boolean;
   requireLocation?: boolean;
+  pinSave?: boolean;
+  onAccent?: boolean;
   onSaved: (profile: SubscriberProfile) => void;
 }) {
-  const { colors } = useTheme();
   const starting = initialProfile ?? EMPTY;
+  const yearRange = birthYearBounds();
   const [postcode, setPostcode] = useState(starting.postcode ?? '');
   const [year, setYear] = useState(starting.birth_year === null ? '' : String(starting.birth_year));
   const [gender, setGender] = useState<SubscriberGender | null>(starting.gender);
@@ -373,8 +270,8 @@ export function ProfileForm({
       nextErrors.postcode = 'Enter a four-digit postcode.';
     }
 
-    if (year !== '' && !birthYears().includes(Number(year))) {
-      nextErrors.year = 'Enter a year of birth.';
+    if (year !== '' && !isBirthYear(Number(year))) {
+      nextErrors.year = `Enter a year from ${yearRange.oldest} to ${yearRange.youngest}.`;
     }
 
     setErrors(nextErrors);
@@ -450,115 +347,119 @@ export function ProfileForm({
   };
 
   return (
-    <View style={styles.form}>
-      <View style={styles.field}>
-        <FieldLabel
-          labelId="state-label"
-          label={requireLocation ? 'State (required)' : 'State'}
-          clearLabel="Clear state"
-          disabled={saving}
-          onClear={
-            allowClear && starting.region_code !== null
-              ? () => void clear('region_code')
-              : undefined
-          }
-        />
-        <ChoiceMenu
-          labelId="state-label"
-          label={requireLocation ? 'State (required)' : 'State'}
-          placeholder="Choose a state"
-          value={region}
-          choices={STATES}
-          disabled={saving}
-          invalid={errors.state !== undefined}
-          onChange={(value) => {
-            setRegion(value);
-            setErrors((before) => ({ ...before, state: undefined }));
-          }}
-        />
-        {errors.state === undefined ? null : (
-          <Text role="alert" style={{ color: colors.destructiveForeground }}>
-            {errors.state}
-          </Text>
-        )}
-      </View>
-      <View style={styles.field}>
-        <FieldLabel
-          labelId="postcode-label"
-          label={requireLocation ? 'Postcode (required)' : 'Postcode'}
-          clearLabel="Clear postcode"
-          disabled={saving}
-          onClear={
-            allowClear && starting.postcode !== null ? () => void clear('postcode') : undefined
-          }
-        />
-        <Input
-          aria-labelledby="postcode-label"
-          aria-invalid={errors.postcode !== undefined}
-          accessibilityLabel={requireLocation ? 'Postcode (required)' : 'Postcode'}
-          autoComplete="postal-code"
-          inputMode="numeric"
-          keyboardType="number-pad"
-          maxLength={4}
-          value={postcode}
-          onChangeText={(value) => {
-            setPostcode(value.replace(/[^0-9]/g, ''));
-            setErrors((before) => ({ ...before, postcode: undefined }));
-          }}
-        />
-        {errors.postcode === undefined ? null : (
-          <Text role="alert" style={{ color: colors.destructiveForeground }}>
-            {errors.postcode}
-          </Text>
-        )}
-      </View>
-      <View style={styles.field}>
-        <FieldLabel
-          labelId="year-label"
-          label="Year of birth"
-          clearLabel="Clear year of birth"
-          disabled={saving}
-          onClear={
-            allowClear && starting.birth_year !== null
-              ? () => void clear('birth_year')
-              : undefined
-          }
-        />
-        <YearField
-          labelId="year-label"
-          value={year}
-          disabled={saving}
-          invalid={errors.year !== undefined}
-          onChange={(value) => {
-            setYear(value);
-            setErrors((before) => ({ ...before, year: undefined }));
-          }}
-        />
-        {errors.year === undefined ? null : (
-          <Text role="alert" style={{ color: colors.destructiveForeground }}>
-            {errors.year}
-          </Text>
-        )}
-      </View>
-      <View style={styles.field}>
-        <FieldLabel
-          labelId="gender-label"
-          label="Gender"
-          clearLabel="Clear gender"
-          disabled={saving}
-          onClear={
-            allowClear && starting.gender !== null ? () => void clear('gender') : undefined
-          }
-        />
-        <ChoiceMenu
-          labelId="gender-label"
-          label="Gender"
-          placeholder="Choose a gender"
-          value={gender}
-          choices={GENDERS}
-          disabled={saving}
-          onChange={setGender}
-        />
+    <View style={[styles.form, pinSave && styles.formFill]}>
+      <View style={styles.form}>
+        <View style={styles.field}>
+          <FieldLabel
+            labelId="state-label"
+            label="State"
+            required={requireLocation}
+            clearLabel="Clear state"
+            disabled={saving}
+            onClear={
+              allowClear && starting.region_code !== null
+                ? () => void clear('region_code')
+                : undefined
+            }
+          />
+          <ChoiceMenu
+            labelId="state-label"
+            label={requireLocation ? 'State, Required' : 'State'}
+            placeholder="Choose a state"
+            value={region}
+            choices={STATES}
+            disabled={saving}
+            invalid={errors.state !== undefined}
+            onChange={(value) => {
+              setRegion(value);
+              setErrors((before) => ({ ...before, state: undefined }));
+            }}
+          />
+          {errors.state === undefined ? null : (
+            <FieldError message={errors.state} onAccent={onAccent} />
+          )}
+        </View>
+        <View style={styles.field}>
+          <FieldLabel
+            labelId="postcode-label"
+            label="Postcode"
+            required={requireLocation}
+            clearLabel="Clear postcode"
+            disabled={saving}
+            onClear={
+              allowClear && starting.postcode !== null ? () => void clear('postcode') : undefined
+            }
+          />
+          <Input
+            aria-labelledby="postcode-label"
+            aria-invalid={errors.postcode !== undefined}
+            accessibilityLabel={requireLocation ? 'Postcode, Required' : 'Postcode'}
+            autoComplete="postal-code"
+            inputMode="numeric"
+            keyboardType="number-pad"
+            maxLength={4}
+            value={postcode}
+            onChangeText={(value) => {
+              setPostcode(value.replace(/[^0-9]/g, ''));
+              setErrors((before) => ({ ...before, postcode: undefined }));
+            }}
+          />
+          {errors.postcode === undefined ? null : (
+            <FieldError message={errors.postcode} onAccent={onAccent} />
+          )}
+        </View>
+        <View style={styles.field}>
+          <FieldLabel
+            labelId="year-label"
+            label="Year of birth"
+            clearLabel="Clear year of birth"
+            disabled={saving}
+            onClear={
+              allowClear && starting.birth_year !== null
+                ? () => void clear('birth_year')
+                : undefined
+            }
+          />
+          <Input
+            aria-labelledby="year-label"
+            aria-invalid={errors.year !== undefined}
+            accessibilityLabel="Year of birth"
+            autoComplete="birthdate-year"
+            editable={!saving}
+            inputMode="numeric"
+            keyboardType="number-pad"
+            maxLength={4}
+            value={year}
+            onChangeText={(value) => {
+              setYear(value.replace(/[^0-9]/g, '').slice(0, 4));
+              setErrors((before) => ({ ...before, year: undefined }));
+            }}
+          />
+          {errors.year === undefined ? null : (
+            <FieldError message={errors.year} onAccent={onAccent} />
+          )}
+        </View>
+        <View style={styles.field}>
+          <FieldLabel
+            labelId="gender-label"
+            label="Gender"
+            clearLabel="Clear gender"
+            disabled={saving}
+            onClear={
+              allowClear && starting.gender !== null ? () => void clear('gender') : undefined
+            }
+          />
+          <ChoiceMenu
+            labelId="gender-label"
+            label="Gender"
+            placeholder="Choose a gender"
+            value={gender}
+            choices={GENDERS}
+            disabled={saving}
+            allowEmpty
+            onChange={setGender}
+          />
+        </View>
       </View>
       {failure === null ? null : <ErrorNotice error={failure} action="The profile was not saved" />}
       <View style={styles.actions}>
@@ -572,6 +473,7 @@ export function ProfileForm({
 
 const styles = StyleSheet.create({
   form: { gap: spacing.lg },
+  formFill: { flexGrow: 1, justifyContent: 'space-between' },
   actions: { gap: spacing.sm },
   field: { gap: spacing.sm },
   labelRow: {
@@ -581,6 +483,15 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   label: { flex: 1 },
+  required: {
+    ...typeScale.sm,
+  },
+  onAccent: {
+    alignSelf: 'flex-start',
+    overflow: 'hidden',
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.sm,
+  },
   clear: {
     ...typeScale.xs,
     fontFamily: FONT_FAMILY.semibold,
@@ -592,39 +503,4 @@ const styles = StyleSheet.create({
   menuValue: { flex: 1, textAlign: 'left' },
   menu: { width: '100%', maxWidth: 360 },
   menuList: { maxHeight: 288 },
-  yearField: { gap: spacing.xs },
-  yearControl: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: radius.lg,
-  },
-  yearFocused: { outlineWidth: 2, outlineOffset: 2, outlineStyle: 'solid' },
-  yearInput: {
-    flex: 1,
-    borderWidth: 0,
-    backgroundColor: 'transparent',
-    boxShadow: 'none',
-    outlineWidth: 0,
-  },
-  yearToggle: {
-    minWidth: 48,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  yearList: {
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderRadius: radius.lg,
-    padding: spacing.xs,
-  },
-  yearOption: {
-    minHeight: 48,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-  },
 });

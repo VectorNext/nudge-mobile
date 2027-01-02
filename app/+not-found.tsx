@@ -8,10 +8,10 @@ import { Text } from '@/components/ui/text';
 import { useTheme } from '@/lib/theme';
 
 export default function NotFoundScreen() {
-  const { colors } = useTheme();
+  const { canvas } = useTheme();
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+    <View style={[styles.screen, { backgroundColor: canvas }]}>
       <Empty
         icon={Compass}
         title="This screen does not exist"

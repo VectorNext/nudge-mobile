@@ -41,6 +41,22 @@ function colorsFor(scheme: ColorScheme) {
 export type ThemeColors = ReturnType<typeof colorsFor>;
 export const THEME = { light: colorsFor('light'), dark: colorsFor('dark') };
 
+/** Mix `front` over `behind` at `alpha`, as a translucent fill does. */
+export function blend(front: string, behind: string, alpha: number): string {
+  const channel = (hex: string, index: number) =>
+    Number.parseInt(hex.replace('#', '').slice(index, index + 2), 16);
+  const mixed = [0, 2, 4].map((index) =>
+    Math.round(channel(front, index) * alpha + channel(behind, index) * (1 - alpha))
+  );
+
+  return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** The login page paints accent at 40% over the background. */
+export function washCanvas(colors: ThemeColors): string {
+  return blend(colors.accent, colors.background, 0.4);
+}
+
 // The portal uses a 16px root. Keep the same base in logical units on mobile.
 export function nativeRadius(value: string): number {
   const match = /^(\d+(?:\.\d+)?)(rem|px)$/.exec(value);

@@ -13,13 +13,13 @@ import { pageInset, spacing, useTheme } from '@/lib/theme';
  */
 export default function SettingsProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { canvas } = useTheme();
   const profile = useResource('profile', (api) => api.getProfile());
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   return (
     <ScrollView
-      style={[styles.screen, { backgroundColor: colors.background }]}
+      style={[styles.screen, { backgroundColor: canvas }]}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}>
       {profile.data === undefined ? (
         profile.error === undefined ? (

@@ -25,7 +25,7 @@ import { FONT_FAMILY } from '@/lib/theme/fonts';
  */
 export default function SettingsQuestionScreen() {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, canvas } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const questions = useResource('questions', (api) => api.listQuestions());
   const question = questions.data?.questions.find((row) => row.id === id);
@@ -35,7 +35,7 @@ export default function SettingsQuestionScreen() {
 
   if (questions.data === undefined) {
     return (
-      <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <View style={[styles.screen, { backgroundColor: canvas }]}>
         {questions.error === undefined ? (
           <LoadingRows rows={2} />
         ) : (
@@ -47,7 +47,7 @@ export default function SettingsQuestionScreen() {
 
   if (question === undefined) {
     return (
-      <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <View style={[styles.screen, { backgroundColor: canvas }]}>
         <ErrorState
           error={new ApiError('not_found', 'This question is not one you are asked.')}
           onRetry={questions.reload}
@@ -81,7 +81,7 @@ export default function SettingsQuestionScreen() {
 
   return (
     <ScrollView
-      style={[styles.screen, { backgroundColor: colors.background }]}
+      style={[styles.screen, { backgroundColor: canvas }]}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}>
       <View style={styles.organisation}>
         <OrganisationAvatar organisation={question.organisation} size={44} />

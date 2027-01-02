@@ -128,7 +128,7 @@ function AffiliateRow({ affiliate }: { affiliate: Affiliate }) {
 
 export default function OrganisationScreen() {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, canvas } = useTheme();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const organisation = useResource(`organisation:${slug}`, (api) => api.getOrganisation(slug));
   const [tab, setTab] = useState<OrganisationTab>('channels');
@@ -166,7 +166,7 @@ export default function OrganisationScreen() {
 
   if (data === undefined) {
     return (
-      <View style={[styles.screen, styles.loading, { backgroundColor: colors.background }]}>
+      <View style={[styles.screen, styles.loading, { backgroundColor: canvas }]}>
         {error === undefined ? (
           <LoadingRows rows={3} />
         ) : (
@@ -182,7 +182,7 @@ export default function OrganisationScreen() {
 
   return (
     <ScrollView
-      style={[styles.screen, { backgroundColor: colors.background }]}
+      style={[styles.screen, { backgroundColor: canvas }]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}>

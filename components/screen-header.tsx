@@ -21,20 +21,25 @@ export function ScreenHeader({
   back = true,
   onBack = goBack,
   action,
+  backgroundColor,
 }: {
   title?: string;
   back?: boolean;
   onBack?: () => void;
   action?: React.ReactNode;
+  backgroundColor?: string;
 }) {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { canvas } = useTheme();
 
   return (
     <View
       style={[
         styles.header,
-        { backgroundColor: colors.background, paddingTop: insets.top + spacing.sm },
+        {
+          backgroundColor: backgroundColor ?? canvas,
+          paddingTop: insets.top + spacing.sm,
+        },
       ]}>
       {back ? (
         <View style={styles.side}>

@@ -29,7 +29,7 @@ import { FONT_FAMILY } from '@/lib/theme/fonts';
  */
 export default function JoinChannelScreen() {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, canvas } = useTheme();
   const { slug, channel: channelId } = useLocalSearchParams<{ slug: string; channel: string }>();
   const join = useResource(`join:${slug}:${channelId}`, (api) =>
     api.getJoinChannel(slug, channelId)
@@ -48,7 +48,7 @@ export default function JoinChannelScreen() {
     }
 
     return (
-      <View style={[styles.screen, styles.loading, { backgroundColor: colors.background }]}>
+      <View style={[styles.screen, styles.loading, { backgroundColor: canvas }]}>
         {error === undefined ? (
           <LoadingRows rows={2} />
         ) : (
@@ -60,7 +60,7 @@ export default function JoinChannelScreen() {
 
   return (
     <ScrollView
-      style={[styles.screen, { backgroundColor: colors.background }]}
+      style={[styles.screen, { backgroundColor: canvas }]}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}>
       <View style={styles.header}>
         <View style={styles.identities}>
@@ -264,10 +264,10 @@ function RelayNotice() {
 
 /** A paused channel, a channel that was deleted, or a link that was never right. */
 function Unavailable({ slug }: { slug: string }) {
-  const { colors } = useTheme();
+  const { canvas } = useTheme();
 
   return (
-    <View style={[styles.screen, styles.unavailable, { backgroundColor: colors.background }]}>
+    <View style={[styles.screen, styles.unavailable, { backgroundColor: canvas }]}>
       <Empty
         icon={CircleSlash}
         title="This channel is not available"

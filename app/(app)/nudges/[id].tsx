@@ -97,7 +97,7 @@ function Reader({ nudge }: { nudge: NudgeDetail }) {
  */
 export default function NudgeScreen() {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { canvas } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const nudge = useResource(`nudge:${id}`, (api) => api.getNudge(id));
 
@@ -109,7 +109,7 @@ export default function NudgeScreen() {
         <View
           style={[
             styles.screen,
-            { backgroundColor: colors.background, paddingTop: insets.top + 64 },
+            { backgroundColor: canvas, paddingTop: insets.top + 64 },
           ]}>
           {error === undefined ? (
             <LoadingRows rows={2} />

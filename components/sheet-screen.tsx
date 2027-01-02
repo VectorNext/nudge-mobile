@@ -37,10 +37,10 @@ export function SheetScreen({
   children?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, canvas } = useTheme();
   const body = (
     <ScrollView
-      style={[styles.body, { backgroundColor: colors.background }]}
+      style={[styles.body, { backgroundColor: canvas }]}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}>
       <View style={icon === undefined ? undefined : styles.heading}>
         {icon === undefined ? null : (
@@ -63,7 +63,7 @@ export function SheetScreen({
     return body;
   }
 
-  return <View style={[styles.screen, { backgroundColor: colors.background }]}>{body}</View>;
+  return <View style={[styles.screen, { backgroundColor: canvas }]}>{body}</View>;
 }
 
 const styles = StyleSheet.create({

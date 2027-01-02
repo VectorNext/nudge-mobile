@@ -35,7 +35,7 @@ function followedChannel(
  */
 export default function ChannelSettingsScreen() {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, canvas } = useTheme();
   const { slug, channel: channelId } = useLocalSearchParams<{ slug: string; channel: string }>();
   const subscriptions = useResource('subscriptions', (api) => api.listSubscriptions());
   const [pending, setPending] = useState<boolean | null>(null);
@@ -46,7 +46,7 @@ export default function ChannelSettingsScreen() {
 
   if (data === undefined) {
     return (
-      <View style={[styles.screen, styles.loading, { backgroundColor: colors.background }]}>
+      <View style={[styles.screen, styles.loading, { backgroundColor: canvas }]}>
         {error === undefined ? (
           <LoadingRows rows={2} />
         ) : (
@@ -98,7 +98,7 @@ export default function ChannelSettingsScreen() {
 
   return (
     <ScrollView
-      style={[styles.screen, { backgroundColor: colors.background }]}
+      style={[styles.screen, { backgroundColor: canvas }]}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}>
       <View style={styles.heading}>
         <Text variant="h2" aria-level={1}>

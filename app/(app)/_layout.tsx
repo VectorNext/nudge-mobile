@@ -18,7 +18,7 @@ export const unstable_settings = { anchor: '(tabs)' };
  */
 export default function AppLayout() {
   const { started, needsProfile, pendingJoin } = useSession();
-  const { colors } = useTheme();
+  const { colors, canvas } = useTheme();
   const params = useGlobalSearchParams();
 
   if (!started) {
@@ -36,10 +36,10 @@ export default function AppLayout() {
   return (
     <Stack
       screenOptions={{
-        contentStyle: { backgroundColor: colors.background },
+        contentStyle: { backgroundColor: canvas },
         headerBackButtonDisplayMode: 'minimal',
         headerShadowVisible: false,
-        headerStyle: { backgroundColor: colors.background },
+        headerStyle: { backgroundColor: canvas },
         headerTintColor: colors.primary,
         headerTitleStyle: { fontFamily: FONT_FAMILY.semibold, color: colors.foreground },
       }}>

@@ -2,7 +2,7 @@ import { DarkTheme, DefaultTheme, type Theme } from 'expo-router';
 import { createContext, useContext } from 'react';
 
 import { FONT_FAMILY } from '@/lib/theme/fonts';
-import { THEME, type ColorScheme, type ThemeColors } from '@/lib/theme/tokens';
+import { THEME, washCanvas, type ColorScheme, type ThemeColors } from '@/lib/theme/tokens';
 
 export * from '@/lib/theme/tokens';
 export const SchemeContext = createContext<ColorScheme>('light');
@@ -24,7 +24,7 @@ function navigationTheme(scheme: ColorScheme): Theme {
   return {
     ...(scheme === 'dark' ? DarkTheme : DefaultTheme),
     colors: {
-      background: colors.background,
+      background: washCanvas(colors),
       border: colors.border,
       card: colors.card,
       notification: colors.destructive,
@@ -41,10 +41,12 @@ export const NAV_THEME: Record<ColorScheme, Theme> = {
 };
 
 /**
- * The colour scheme on screen now, and its colours.
+ * The colour scheme on screen now, its colours, and the wash used behind
+ * every screen. The wash is the login page: accent at 40% over the background.
  */
-export function useTheme(): { scheme: ColorScheme; colors: ThemeColors } {
+export function useTheme(): { scheme: ColorScheme; colors: ThemeColors; canvas: string } {
   const scheme = useContext(SchemeContext);
+  const colors = THEME[scheme];
 
-  return { scheme, colors: THEME[scheme] };
+  return { scheme, colors, canvas: washCanvas(colors) };
 }

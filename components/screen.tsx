@@ -21,10 +21,10 @@ export function TabScreen({
   action?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const { colors } = useTheme();
+  const { canvas } = useTheme();
 
   return (
-    <View style={[styles.fill, { backgroundColor: colors.background }]}>
+    <View style={[styles.fill, { backgroundColor: canvas }]}>
       <ScreenHeader title={title} back={false} action={action} />
       {children}
     </View>

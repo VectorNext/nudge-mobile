@@ -10,15 +10,15 @@ export const unstable_settings = { anchor: 'index' };
  * each open on their own screen, with Back to the menu.
  */
 export default function SettingsLayout() {
-  const { colors } = useTheme();
+  const { colors, canvas } = useTheme();
 
   return (
     <Stack
       screenOptions={{
-        contentStyle: { backgroundColor: colors.background },
+        contentStyle: { backgroundColor: canvas },
         headerBackButtonDisplayMode: 'minimal',
         headerShadowVisible: false,
-        headerStyle: { backgroundColor: colors.background },
+        headerStyle: { backgroundColor: canvas },
         headerTintColor: colors.primary,
         headerTitleStyle: { fontFamily: FONT_FAMILY.semibold, color: colors.foreground },
       }}>

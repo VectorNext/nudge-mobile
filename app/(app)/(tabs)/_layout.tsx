@@ -28,13 +28,13 @@ const tabIcon = (icon: LucideIcon) =>
   };
 
 export default function TabsLayout() {
-  const { colors } = useTheme();
+  const { colors, canvas } = useTheme();
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: colors.background },
+        sceneStyle: { backgroundColor: canvas },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.mutedForeground,
         tabBarLabelStyle: { fontFamily: FONT_FAMILY.medium },

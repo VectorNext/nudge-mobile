@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { restoreSession, useSession } from '@/lib/session';
-import { NAV_THEME, resolveScheme, SchemeContext, THEME } from '@/lib/theme';
+import { NAV_THEME, resolveScheme, SchemeContext, THEME, washCanvas } from '@/lib/theme';
 import { FONT_FAMILY, FONT_FILES } from '@/lib/theme/fonts';
 
 export { ErrorBoundary } from 'expo-router';
@@ -19,6 +19,7 @@ export default function RootLayout() {
   const { appearance } = useSession();
   const scheme = resolveScheme(appearance, useColorScheme());
   const colors = THEME[scheme];
+  const canvas = washCanvas(colors);
   const [fontsLoaded, fontError] = useFonts(FONT_FILES);
   // If Inter cannot be read, the app still opens, in the phone's own font.
   const ready = fontsLoaded || fontError !== null;
@@ -43,15 +44,31 @@ export default function RootLayout() {
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <Stack
           screenOptions={{
-            contentStyle: { backgroundColor: colors.background },
+            contentStyle: { backgroundColor: canvas },
             headerBackButtonDisplayMode: 'minimal',
             headerShadowVisible: false,
-            headerStyle: { backgroundColor: colors.background },
+            headerStyle: { backgroundColor: canvas },
             headerTintColor: colors.primary,
             headerTitleStyle: { fontFamily: FONT_FAMILY.semibold, color: colors.foreground },
           }}>
-          <Stack.Screen name="welcome" options={{ headerShown: false }} />
-          <Stack.Screen name="profile" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="welcome"
+            options={{
+              headerShown: false,
+              contentStyle: {
+                backgroundColor: canvas,
+              },
+            }}
+          />
+          <Stack.Screen
+            name="profile"
+            options={{
+              headerShown: false,
+              contentStyle: {
+                backgroundColor: canvas,
+              },
+            }}
+          />
           <Stack.Screen name="(app)" options={{ headerShown: false }} />
           <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
         </Stack>

@@ -71,10 +71,21 @@ describe.each(['light', 'dark'] as const)('the %s theme', (scheme) => {
   });
 
   it('draws an info notice at 4.5 to 1, and its icon at 3 to 1', () => {
-    const fill = blend(theme.primary.hex, theme.background.hex, 0.05);
+    const canvas = blend(theme.accent.hex, theme.background.hex, 0.4);
+    const fill = blend(theme.primary.hex, canvas, 0.05);
 
     expect(contrast(theme.foreground.hex, fill)).toBeGreaterThanOrEqual(TEXT);
     expect(contrast(theme.primary.hex, fill)).toBeGreaterThanOrEqual(NOT_TEXT);
+  });
+
+  it('draws screen text on the login wash', () => {
+    const fill = blend(theme.accent.hex, theme.background.hex, 0.4);
+
+    expect(contrast(theme.foreground.hex, fill)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(theme['muted-foreground'].hex, fill)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(theme.primary.hex, fill)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(theme.ring.hex, fill)).toBeGreaterThanOrEqual(NOT_TEXT);
+    expect(contrast(theme['destructive-foreground'].hex, fill)).toBeGreaterThanOrEqual(TEXT);
   });
 
   it('draws the count badge at 4.5 to 1, and its fill against the card at 3 to 1', () => {
@@ -83,6 +94,9 @@ describe.each(['light', 'dark'] as const)('the %s theme', (scheme) => {
     expect(contrast('#ffffff', fill)).toBeGreaterThanOrEqual(TEXT);
     expect(contrast(fill, theme.card.hex)).toBeGreaterThanOrEqual(NOT_TEXT);
     expect(contrast(fill, theme.background.hex)).toBeGreaterThanOrEqual(NOT_TEXT);
+    expect(contrast(fill, blend(theme.accent.hex, theme.background.hex, 0.4))).toBeGreaterThanOrEqual(
+      NOT_TEXT
+    );
     // On the chosen Questions tab the badge sits on primary, so a card ring
     // separates it from that fill.
     expect(contrast(theme.card.hex, theme.primary.hex)).toBeGreaterThanOrEqual(NOT_TEXT);

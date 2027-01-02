@@ -1,4 +1,4 @@
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { Link2, ListChecks, Lock, type LucideIcon, UserX } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -11,16 +11,26 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ApiError } from '@/lib/api/types';
-import { joinTarget } from '@/lib/join-link';
-import { rememberJoin, start, useSession } from '@/lib/session';
+import { joinTarget, type JoinTarget } from '@/lib/join-link';
+import { getSession, rememberJoin, start, useSession } from '@/lib/session';
 import { pageInset, radius, spacing, useTheme } from '@/lib/theme';
 
-function Point({ icon, title, children }: { icon: LucideIcon; title: string; children: string }) {
+function Point({
+  icon,
+  title,
+  fill,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  fill: string;
+  children: string;
+}) {
   const { colors } = useTheme();
 
   return (
     <View style={styles.point}>
-      <View aria-hidden style={[styles.pointIcon, { backgroundColor: colors.accent }]}>
+      <View aria-hidden style={[styles.pointIcon, { backgroundColor: fill }]}>
         <Icon as={icon} size={20} color={colors.primary} />
       </View>
       <View style={styles.pointCopy}>
@@ -39,44 +49,63 @@ function Point({ icon, title, children }: { icon: LucideIcon; title: string; chi
  */
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, canvas } = useTheme();
   const { started, needsProfile, pendingJoin } = useSession();
   const params = useLocalSearchParams();
   const target = joinTarget(params.organisation, params.channel);
   const [failure, setFailure] = useState<ApiError | null>(null);
+  const actionLabel =
+    started && needsProfile
+      ? 'Continue'
+      : target === null
+        ? 'Get started'
+        : 'Continue to the channel';
 
-  if (started && needsProfile) {
-    const join = pendingJoin ?? target;
-
-    return (
-      <Redirect
-        href={{
-          pathname: '/profile',
-          params: join ?? {},
-        }}
-      />
-    );
-  }
-
-  if (started) {
+  if (started && !needsProfile) {
     return <Redirect href="/" />;
   }
 
+  const openProfile = (join: JoinTarget | null) => {
+    router.replace({
+      pathname: '/profile',
+      params: join ?? {},
+    });
+  };
+
   const begin = () => {
     setFailure(null);
+
+    if (started && needsProfile) {
+      openProfile(pendingJoin ?? target);
+
+      return;
+    }
+
     rememberJoin(target);
-    start().catch((error: unknown) => {
-      setFailure(
-        error instanceof ApiError
-          ? error
-          : new ApiError('unexpected', 'Nudge could not start. Try again.')
-      );
-    });
+    start()
+      .then(() => {
+        const next = getSession();
+
+        if (next.needsProfile) {
+          openProfile(next.pendingJoin ?? target);
+
+          return;
+        }
+
+        router.replace('/');
+      })
+      .catch((error: unknown) => {
+        setFailure(
+          error instanceof ApiError
+            ? error
+            : new ApiError('unexpected', 'Nudge could not start. Try again.')
+        );
+      });
   };
 
   return (
     <ScrollView
-      style={[styles.screen, { backgroundColor: colors.background }]}
+      style={[styles.screen, { backgroundColor: canvas }]}
       contentContainerStyle={[
         styles.content,
         { paddingTop: insets.top + spacing.xxxl, paddingBottom: insets.bottom + spacing.xxl },
@@ -95,13 +124,13 @@ export default function WelcomeScreen() {
         </View>
 
         <View style={styles.points}>
-          <Point icon={UserX} title="No account needed">
+          <Point icon={UserX} title="No account needed" fill={colors.accent}>
             Nudge never asks for your name, email address, phone number, or a password.
           </Point>
-          <Point icon={ListChecks} title="Choose your channels">
+          <Point icon={ListChecks} title="Choose your channels" fill={colors.accent}>
             Only hear from the organisations you choose through the channels you subscribe to.
           </Point>
-          <Point icon={Lock} title="Your data stays private">
+          <Point icon={Lock} title="Your data stays private" fill={colors.accent}>
             An organisation may ask a question to send a more relevant notice, but never know who
             you are.
           </Point>
@@ -122,7 +151,7 @@ export default function WelcomeScreen() {
           <ErrorNotice error={failure} action="Nudge could not start" />
         )}
         <Button size="lg" onPress={begin}>
-          <Text>{target === null ? 'Get started' : 'Continue to the channel'}</Text>
+          <Text>{actionLabel}</Text>
         </Button>
       </View>
     </ScrollView>
