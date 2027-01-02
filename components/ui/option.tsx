@@ -13,6 +13,8 @@ import { spacing } from '@/lib/theme';
  * A screen reader meets one element: the control, named by the label. The
  * visible words are hidden from it so they are not read a second time, and the
  * row passes a tap on the words to the control. Each row is at least 48 tall.
+ * A compact row is 40 tall and reaches 48 with hit slop. The checkbox and
+ * radio are 16 across, matching the portal.
  */
 const styles = StyleSheet.create({
   row: {
@@ -22,24 +24,33 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.xs,
   },
+  compactRow: {
+    minHeight: 40,
+    gap: spacing.sm,
+    paddingVertical: 0,
+  },
   switchRow: { gap: spacing.lg },
   pressed: { opacity: 0.7 },
   label: { flex: 1 },
   switchLabel: { flex: 1, gap: spacing.xxs },
 });
 
-type RowProps = { label: string; style?: StyleProp<ViewStyle> };
-const RadioSelectContext = createContext<((value: string) => void) | undefined>(undefined);
+type RowProps = { label: string; style?: StyleProp<ViewStyle>; compact?: boolean };
+const RadioSelectContext = createContext<
+  { value?: string; select?: (value: string) => void } | undefined
+>(undefined);
 
 /** A `RadioGroup` whose choices are `RadioOption` rows. */
 function RadioOptions({
+  value,
   onValueChange,
   children,
   ...props
 }: React.ComponentProps<typeof RadioGroup>) {
   return (
-    <RadioSelectContext.Provider value={props.disabled ? undefined : onValueChange}>
-      <RadioGroup onValueChange={onValueChange} {...props}>
+    <RadioSelectContext.Provider
+      value={{ value, select: props.disabled ? undefined : onValueChange }}>
+      <RadioGroup value={value} onValueChange={onValueChange} {...props}>
         {children}
       </RadioGroup>
     </RadioSelectContext.Provider>
@@ -47,8 +58,9 @@ function RadioOptions({
 }
 
 /** One choice inside `RadioOptions`. */
-function RadioOption({ value, label, style }: RowProps & { value: string }) {
-  const select = useContext(RadioSelectContext);
+function RadioOption({ value, label, style, compact = false }: RowProps & { value: string }) {
+  const group = useContext(RadioSelectContext);
+  const select = group?.select;
 
   return (
     <Pressable
@@ -56,8 +68,14 @@ function RadioOption({ value, label, style }: RowProps & { value: string }) {
       tabIndex={-1}
       disabled={!select}
       onPress={() => select?.(value)}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed, style]}>
-      <RadioGroupItem value={value} aria-label={label} />
+      hitSlop={compact ? { top: 4, bottom: 4 } : undefined}
+      style={({ pressed }) => [
+        styles.row,
+        compact && styles.compactRow,
+        pressed && styles.pressed,
+        style,
+      ]}>
+      <RadioGroupItem value={value} checked={group?.value === value} aria-label={label} />
       <View aria-hidden style={styles.label}>
         <Text>{label}</Text>
       </View>
@@ -71,6 +89,7 @@ function CheckboxOption({
   checked,
   onCheckedChange,
   style,
+  compact = false,
 }: RowProps & {
   description?: string;
   checked: boolean;
@@ -81,7 +100,13 @@ function CheckboxOption({
       accessible={false}
       tabIndex={-1}
       onPress={() => onCheckedChange(!checked)}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed, style]}>
+      hitSlop={compact ? { top: 4, bottom: 4 } : undefined}
+      style={({ pressed }) => [
+        styles.row,
+        compact && styles.compactRow,
+        pressed && styles.pressed,
+        style,
+      ]}>
       <Checkbox
         checked={checked}
         onCheckedChange={onCheckedChange}
@@ -101,6 +126,7 @@ function SwitchRow({
   description,
   checked,
   onCheckedChange,
+  disabled,
   style,
 }: RowProps & {
   /**
@@ -111,11 +137,13 @@ function SwitchRow({
   description?: string;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <Pressable
       accessible={false}
       tabIndex={-1}
+      disabled={disabled}
       onPress={() => onCheckedChange(!checked)}
       style={({ pressed }) => [styles.row, styles.switchRow, pressed && styles.pressed, style]}>
       <View aria-hidden style={styles.switchLabel}>
@@ -124,6 +152,7 @@ function SwitchRow({
       </View>
       <Switch
         checked={checked}
+        disabled={disabled}
         onCheckedChange={onCheckedChange}
         aria-label={accessibilityLabel ?? label}
         accessibilityHint={description}

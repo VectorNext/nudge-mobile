@@ -12,6 +12,7 @@ import {
   type OrganisationSummary,
   type SubscriberProfile,
   type SubscriberProfileUpdate,
+  type SubscriberQuestions,
   type SubscriptionGroup,
 } from '@/lib/api/types';
 
@@ -100,8 +101,12 @@ export class DemoApi implements NudgeApi {
     );
   }
 
-  saveAnswers(channelId: string, answers: Answers): Promise<void> {
-    return this.write((state) => transitions.saveAnswers(state, channelId, answers));
+  listQuestions(): Promise<SubscriberQuestions> {
+    return this.read(transitions.listQuestions);
+  }
+
+  saveAnswers(answers: Answers): Promise<void> {
+    return this.write((state) => transitions.saveAnswers(state, answers));
   }
 
   unsubscribe(channelId: string): Promise<void> {
@@ -112,8 +117,8 @@ export class DemoApi implements NudgeApi {
     return this.read(transitions.listSubscriptions);
   }
 
-  setChannelNotifications(channelId: string, enabled: boolean): Promise<void> {
-    return this.write((state) => transitions.setChannelNotifications(state, channelId, enabled));
+  setChannelPaused(channelId: string, paused: boolean): Promise<void> {
+    return this.write((state) => transitions.setChannelPaused(state, channelId, paused));
   }
 
   async listInbox(options: { refresh?: boolean } = {}): Promise<InboxItem[]> {

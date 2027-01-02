@@ -8,7 +8,7 @@ export type { Appearance };
 
 /**
  * What the app remembers about this run: whether the welcome screen has been
- * passed, whether a new registration still needs the optional profile step,
+ * passed, whether a new registration still needs the profile step,
  * a channel link waiting until that step is done, and appearance. Tokens live
  * in secure storage, not here.
  */
@@ -76,7 +76,7 @@ export async function start(): Promise<void> {
   update({ started: true, needsProfile: false });
 }
 
-/** Leaves the first-run profile step, whether the profile was saved or skipped. */
+/** Leaves the first-run profile step after the profile is saved. */
 export function finishProfile(): JoinTarget | null {
   const pendingJoin = session.pendingJoin;
 

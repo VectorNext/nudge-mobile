@@ -195,8 +195,9 @@ describe('the live API', () => {
               type: 'checkbox',
               multiple: true,
               options: [
-                { id: 'option-1', label: 'Seniors' },
-                { id: 'option-2', label: 'Under 14s' },
+                { id: 'option-1', label: 'Seniors', kind: 'choice' },
+                { id: 'option-2', label: 'Under 14s', kind: 'choice' },
+                { id: 'option-3', label: 'Prefer not to say', kind: 'prefer_not_to_say' },
               ],
             },
           ],
@@ -214,24 +215,81 @@ describe('the live API', () => {
           type: 'checkbox',
           multiple: true,
           options: [
-            { id: 'option-1', label: 'Seniors' },
-            { id: 'option-2', label: 'Under 14s' },
+            { id: 'option-1', label: 'Seniors', kind: 'choice' },
+            { id: 'option-2', label: 'Under 14s', kind: 'choice' },
+            { id: 'option-3', label: 'Prefer not to say', kind: 'prefer_not_to_say' },
           ],
         },
       ],
     });
   });
 
-  it('sends chosen answers for a channel', async () => {
+  it('reads the questions this subscriber is asked', async () => {
+    mockMemory.set('nudge.credentials', JSON.stringify(credentials));
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      jsonResponse(200, {
+        data: {
+          unanswered_count: 1,
+          questions: [
+            {
+              id: 'question-1',
+              text: 'Which teams do you follow?',
+              type: 'checkbox',
+              multiple: true,
+              organisation: {
+                slug: 'harbour',
+                name: 'Harbour',
+                logo: null,
+                category: 'sports_and_recreation',
+              },
+              channels: ['Fixtures'],
+              options: [
+                { id: 'option-1', label: 'Seniors', kind: 'choice' },
+                { id: 'option-3', label: 'Prefer not to say', kind: 'prefer_not_to_say' },
+              ],
+              answer: [],
+            },
+          ],
+        },
+      })
+    );
+    const api = new LiveApi();
+
+    await expect(api.listQuestions()).resolves.toEqual({
+      unansweredCount: 1,
+      questions: [
+        {
+          id: 'question-1',
+          text: 'Which teams do you follow?',
+          type: 'checkbox',
+          multiple: true,
+          organisation: {
+            slug: 'harbour',
+            name: 'Harbour',
+            logo: null,
+            category: 'sports_and_recreation',
+          },
+          channels: ['Fixtures'],
+          options: [
+            { id: 'option-1', label: 'Seniors', kind: 'choice' },
+            { id: 'option-3', label: 'Prefer not to say', kind: 'prefer_not_to_say' },
+          ],
+          answer: [],
+        },
+      ],
+    });
+  });
+
+  it('sends chosen answers', async () => {
     mockMemory.set('nudge.credentials', JSON.stringify(credentials));
     const fetchMock = jest
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(jsonResponse(200, { data: { updated: true } }));
     const api = new LiveApi();
 
-    await api.saveAnswers('channel-1', { 'question-1': ['option-1'] });
+    await api.saveAnswers({ 'question-1': ['option-1'] });
 
-    expect(String(fetchMock.mock.calls[0][0])).toContain('/me/channels/channel-1/answers');
+    expect(String(fetchMock.mock.calls[0][0])).toContain('/me/answers');
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
       answers: { 'question-1': ['option-1'] },
     });
@@ -320,5 +378,62 @@ describe('the live API', () => {
 
     expect(written).not.toContain('access-1');
     expect(written).not.toContain('renew-1');
+  });
+
+  it('reads whether nudges are paused on each subscription', async () => {
+    mockMemory.set('nudge.credentials', JSON.stringify(credentials));
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      jsonResponse(200, {
+        data: [
+          {
+            organisation: { slug: 'parish', name: 'Parish', logo: null },
+            channels: [
+              {
+                id: 'channel-1',
+                name: 'Parish News',
+                icon: 'megaphone',
+                paused: true,
+                relay_sources: [],
+              },
+            ],
+          },
+        ],
+      })
+    );
+    const api = new LiveApi();
+
+    await expect(api.listSubscriptions()).resolves.toEqual([
+      {
+        organisation: { slug: 'parish', name: 'Parish', logo: null },
+        channels: [
+          {
+            id: 'channel-1',
+            name: 'Parish News',
+            icon: 'megaphone',
+            paused: true,
+            relaySources: [],
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('pauses nudges on a followed channel', async () => {
+    mockMemory.set('nudge.credentials', JSON.stringify(credentials));
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(jsonResponse(200, { data: { paused: true } }));
+    const api = new LiveApi();
+    const listener = jest.fn();
+    api.onChange(listener);
+
+    await api.setChannelPaused('channel-1', true);
+
+    expect(String(fetchMock.mock.calls[0][0])).toContain('/me/channels/channel-1/subscription');
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({
+      method: 'PUT',
+      body: JSON.stringify({ paused: true }),
+    });
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

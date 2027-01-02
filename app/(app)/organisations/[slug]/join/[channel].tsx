@@ -34,8 +34,13 @@ export default function JoinChannelScreen() {
   const join = useResource(`join:${slug}:${channelId}`, (api) =>
     api.getJoinChannel(slug, channelId)
   );
+  const subscriptions = useResource('subscriptions', (api) => api.listSubscriptions());
 
   const { data, error } = join;
+  const paused =
+    subscriptions.data
+      ?.flatMap((group) => group.channels)
+      .find((channel) => channel.id === channelId)?.paused === true;
 
   if (data === undefined) {
     if (error?.kind === 'channel_unavailable') {
@@ -79,14 +84,14 @@ export default function JoinChannelScreen() {
         </View>
       </View>
 
-      <ChannelBody join={data} />
+      <ChannelBody join={data} paused={paused} />
     </ScrollView>
   );
 }
 
 type ChannelTab = 'relays' | 'questions';
 
-function ChannelBody({ join }: { join: JoinChannel }) {
+function ChannelBody({ join, paused }: { join: JoinChannel; paused: boolean }) {
   const subscribed = join.channel.subscribed;
   const [tab, setTab] = useState<ChannelTab>('relays');
   const [submitting, setSubmitting] = useState(false);
@@ -126,11 +131,24 @@ function ChannelBody({ join }: { join: JoinChannel }) {
       <View style={styles.actions}>
         {subscribed ? (
           <>
-            <Button size="lg" variant="outline">
-              <Icon as={Settings} size={18} aria-hidden />
-              <Text>Channel settings</Text>
-            </Button>
-            <UnsubscribeDialog channel={join.channel} size="lg" variant="destructive" />
+            {paused ? <Text>Nudges paused</Text> : null}
+            <Link
+              href={{
+                pathname: '/organisations/[slug]/join/[channel]/settings',
+                params: { slug: join.organisation.slug, channel: join.channel.id },
+              }}
+              asChild>
+              <Button size="lg" variant="outline">
+                <Icon as={Settings} size={18} aria-hidden />
+                <Text>Channel settings</Text>
+              </Button>
+            </Link>
+            <UnsubscribeDialog
+              channel={join.channel}
+              organisation={join.organisation.slug}
+              size="lg"
+              variant="destructive"
+            />
           </>
         ) : (
           <Button size="lg" disabled={submitting} aria-busy={submitting} onPress={subscribe}>

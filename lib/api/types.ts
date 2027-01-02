@@ -27,6 +27,9 @@ export type OrganisationCategory =
 /** Matches App\Enums\QuestionType in nudge-web. */
 export type QuestionType = 'true_false' | 'checkbox' | 'radio' | 'dropdown';
 
+/** Matches App\Enums\QuestionOptionKind in nudge-web. */
+export type QuestionOptionKind = 'choice' | 'prefer_not_to_say';
+
 export type OrganisationBranding = {
   slug: string;
   name: string;
@@ -76,6 +79,7 @@ export type Organisation = OrganisationSummary & {
 export type QuestionOption = {
   id: string;
   label: string;
+  kind: QuestionOptionKind;
 };
 
 export type Question = {
@@ -89,6 +93,20 @@ export type Question = {
 
 /** The chosen option ids for each question id. A question left out was skipped. */
 export type Answers = Record<string, string[]>;
+
+/** A question this person is asked, with their current answer. */
+export type SubscriberQuestion = Question & {
+  organisation: OrganisationBranding & { category: OrganisationCategory };
+  /** Names of the followed channels that ask it. */
+  channels: string[];
+  /** Chosen option ids. Empty when the question is unanswered. */
+  answer: string[];
+};
+
+export type SubscriberQuestions = {
+  unansweredCount: number;
+  questions: SubscriberQuestion[];
+};
 
 /** What a person sees before they subscribe to a channel. */
 export type JoinChannel = {
@@ -104,7 +122,8 @@ export type SubscribedChannel = {
   name: string;
   icon: string;
   relaySources: RelaySource[];
-  notifications: boolean;
+  /** True while new nudges from this channel are paused. */
+  paused: boolean;
 };
 
 export type SubscriptionGroup = {
@@ -201,11 +220,14 @@ export interface NudgeApi {
   /** Subscribes to one channel. It never subscribes to the organisation's other channels. */
   subscribe(channelId: string, answers: Answers, relays?: string[]): Promise<void>;
 
+  /** Questions asked on a channel this person follows, once each. */
+  listQuestions(): Promise<SubscriberQuestions>;
+
   /**
-   * Saves answers to questions this channel asks. An omitted question is left
-   * unchanged. An empty list clears that answer.
+   * Saves answers to questions this person is asked. An omitted question is
+   * left unchanged. An empty list clears that answer.
    */
-  saveAnswers(channelId: string, answers: Answers): Promise<void>;
+  saveAnswers(answers: Answers): Promise<void>;
 
   /** Replaces the relay sources accepted on a channel this person already follows. */
   updateRelays?(channelId: string, relays: string[]): Promise<void>;
@@ -217,7 +239,7 @@ export interface NudgeApi {
 
   listSubscriptions(): Promise<SubscriptionGroup[]>;
 
-  setChannelNotifications(channelId: string, enabled: boolean): Promise<void>;
+  setChannelPaused(channelId: string, paused: boolean): Promise<void>;
 
   /** Newest first. `refresh` asks for anything sent since the last call. */
   listInbox(options?: { refresh?: boolean }): Promise<InboxItem[]>;

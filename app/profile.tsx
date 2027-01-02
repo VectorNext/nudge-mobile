@@ -10,9 +10,8 @@ import { finishProfile, useSession } from '@/lib/session';
 import { pageInset, spacing, useTheme } from '@/lib/theme';
 
 /**
- * The optional profile step after a new registration. Skip sends nothing.
- * A channel link waits until this step is saved or skipped, and still does
- * not subscribe.
+ * The profile step after a new registration. State and postcode are required.
+ * A channel link waits until this step is saved, and still does not subscribe.
  */
 export default function ProfileOnboardingScreen() {
   const insets = useSafeAreaInsets();
@@ -42,19 +41,22 @@ export default function ProfileOnboardingScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScreenHeader title="Your profile" onBack={leave} />
+      <ScreenHeader title="Your profile" back={false} />
       <ScrollView
         contentContainerStyle={[
           styles.content,
           { paddingBottom: insets.bottom + spacing.xxl },
         ]}>
-        <Text variant="lead">You can add these details now, or skip and do it later.</Text>
+        <Text>
+          The details below are used to help organisations send you more relevant nudges.
+          Organisations never know who you are. If you do not want to provide specific details,
+          select &apos;Prefer not to say&apos;. State and Postcode are currently required.
+        </Text>
         <ProfileForm
           initialProfile={null}
           saveLabel="Save and continue"
-          skipLabel="Skip for now"
+          requireLocation
           onSaved={leave}
-          onSkip={leave}
         />
       </ScrollView>
     </View>

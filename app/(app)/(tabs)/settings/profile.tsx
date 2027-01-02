@@ -29,6 +29,10 @@ export default function SettingsProfileScreen() {
         )
       ) : (
         <View style={styles.form}>
+          <Text variant="muted">
+            These details are optional. They can be used to send more relevant nudges. Organisations
+            never know who you are.
+          </Text>
           <ProfileForm
             key={JSON.stringify(profile.data)}
             initialProfile={profile.data}

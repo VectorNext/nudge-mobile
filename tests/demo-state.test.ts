@@ -10,7 +10,8 @@ import {
   listOrganisations,
   listSubscriptions,
   receiveNext,
-  setChannelNotifications,
+  setChannelPaused,
+  listQuestions,
   saveAnswers,
   subscribe,
   unsubscribe,
@@ -56,11 +57,11 @@ describe('subscribing', () => {
     expect(listInbox(state)).toEqual([]);
   });
 
-  it('leaves notifications off for a new subscription', () => {
+  it('leaves nudges unpaused for a new subscription', () => {
     const state = subscribe(initialState(), CHANNELS.fixtures, {}, NOW);
 
     expect(listSubscriptions(state)[0].channels).toMatchObject([
-      { id: CHANNELS.fixtures, notifications: false },
+      { id: CHANNELS.fixtures, paused: false },
     ]);
   });
 
@@ -138,8 +139,8 @@ describe('answers', () => {
       NOW
     );
 
-    const omitted = saveAnswers(subscribed, CHANNELS.fixtures, {});
-    const cleared = saveAnswers(omitted, CHANNELS.fixtures, { [QUESTIONS.teams]: [] });
+    const omitted = saveAnswers(subscribed, {});
+    const cleared = saveAnswers(omitted, { [QUESTIONS.teams]: [] });
 
     expect(omitted.answers).toEqual({ [QUESTIONS.teams]: chosen });
     expect(cleared.answers).toEqual({});
@@ -179,6 +180,29 @@ describe('answers', () => {
 
     expect(countAnswers(cleared)).toBe(0);
     expect(cleared.subscriptions).toEqual(subscribed.subscriptions);
+  });
+
+  it('lists each asked question once, unanswered until it is saved', () => {
+    const subscribed = subscribe(initialState(), CHANNELS.fixtures, {}, NOW);
+    const listed = listQuestions(subscribed);
+
+    expect(listed.unansweredCount).toBe(1);
+    expect(listed.questions).toHaveLength(1);
+    expect(listed.questions[0]?.id).toBe(QUESTIONS.teams);
+    expect(listed.questions[0]?.answer).toEqual([]);
+    expect(listed.questions[0]?.options.at(-1)?.kind).toBe('prefer_not_to_say');
+  });
+
+  it('stores Prefer not to say and refuses it with another answer', () => {
+    const subscribed = subscribe(initialState(), CHANNELS.fixtures, {}, NOW);
+    const declined = `${QUESTIONS.teams}-prefer-not-to-say`;
+    const saved = saveAnswers(subscribed, { [QUESTIONS.teams]: [declined] });
+
+    expect(saved.answers[QUESTIONS.teams]).toEqual([declined]);
+    expect(listQuestions(saved).unansweredCount).toBe(0);
+    expect(() =>
+      saveAnswers(saved, { [QUESTIONS.teams]: [declined, `${QUESTIONS.teams}-1`] })
+    ).toThrow(ApiError);
   });
 });
 
@@ -228,21 +252,21 @@ describe('unsubscribing', () => {
   });
 });
 
-describe('notification choices', () => {
+describe('pause choices', () => {
   it('changes one channel and not another', () => {
     let state = subscribe(initialState(), CHANNELS.fixtures, {}, NOW);
     state = subscribe(state, CHANNELS.wetWeather, {}, NOW);
 
-    state = setChannelNotifications(state, CHANNELS.fixtures, true);
+    state = setChannelPaused(state, CHANNELS.fixtures, true);
 
     expect(state.subscriptions).toEqual([
-      { channel: CHANNELS.fixtures, notifications: true },
-      { channel: CHANNELS.wetWeather, notifications: false },
+      { channel: CHANNELS.fixtures, paused: true },
+      { channel: CHANNELS.wetWeather, paused: false },
     ]);
   });
 
   it('refuses a channel the person is not subscribed to', () => {
-    expect(errorKind(() => setChannelNotifications(initialState(), CHANNELS.fixtures, true))).toBe(
+    expect(errorKind(() => setChannelPaused(initialState(), CHANNELS.fixtures, true))).toBe(
       'not_found'
     );
   });
@@ -261,6 +285,21 @@ describe('delivery', () => {
 
   it('delivers nothing on a refresh with no subscriptions', () => {
     expect(listInbox(receiveNext(initialState(), LATER))).toEqual([]);
+  });
+
+  it('does not deliver while nudges are paused', () => {
+    const subscribed = subscribe(initialState(), CHANNELS.fixtures, {}, NOW);
+    const paused = setChannelPaused(subscribed, CHANNELS.fixtures, true);
+
+    expect(listInbox(receiveNext(paused, LATER))).toEqual([]);
+  });
+
+  it('delivers again after nudges are resumed', () => {
+    const subscribed = subscribe(initialState(), CHANNELS.fixtures, {}, NOW);
+    const paused = setChannelPaused(subscribed, CHANNELS.fixtures, true);
+    const resumed = setChannelPaused(paused, CHANNELS.fixtures, false);
+
+    expect(ids(listInbox(receiveNext(resumed, LATER)))).toEqual([NUDGES.roundEight]);
   });
 
   it('delivers a relayed nudge and says which channel passed it on', () => {

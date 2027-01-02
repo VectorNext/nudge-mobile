@@ -10,18 +10,20 @@ import {
 
 import { Icon } from '@/components/ui/icon';
 import { usePressableControl, type ValidationProps } from '@/components/ui/input';
-import { radius, spacing, useTheme } from '@/lib/theme';
+import { useTheme } from '@/lib/theme';
 
-const DEFAULT_HIT_SLOP = 12;
+const SIZE = 16;
+const HIT_SLOP = 16;
 
 const styles = StyleSheet.create({
   box: {
-    width: spacing.xxl,
-    height: spacing.xxl,
+    width: SIZE,
+    height: SIZE,
     flexShrink: 0,
-    borderRadius: radius.md,
-    borderWidth: 2,
-    overflow: 'hidden',
+    borderRadius: 4,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   indicator: {
     height: '100%',
@@ -32,8 +34,9 @@ const styles = StyleSheet.create({
 });
 
 /**
- * The box is 24 across and reaches 48 with the hit slop. For a choice with a
- * visible label, use `CheckboxOption` so the label and the box are one target.
+ * The box is 16 across, matching the portal checkbox, and reaches 48 with the
+ * hit slop. For a choice with a visible label, use `CheckboxOption` so the
+ * label and the box are one target.
  */
 export function Checkbox({
   checkedStyle,
@@ -49,23 +52,22 @@ export function Checkbox({
   const { colors, scheme } = useTheme();
   const control = usePressableControl(props, [
     styles.box,
-    { borderColor: props.checked ? colors.primary : colors.mutedForeground },
-    scheme === 'dark' && { backgroundColor: `${colors.input}4d` },
+    {
+      borderColor: props.checked ? colors.primary : colors.mutedForeground,
+      backgroundColor: props.checked ? colors.primary : 'transparent',
+    },
+    scheme === 'dark' && !props.checked && { backgroundColor: `${colors.input}4d` },
     props.checked && checkedStyle,
   ]);
 
   return (
-    <CheckboxPrimitive.Root hitSlop={DEFAULT_HIT_SLOP} {...props} {...control}>
+    <CheckboxPrimitive.Root hitSlop={HIT_SLOP} {...props} {...control}>
       <CheckboxPrimitive.Indicator
-        style={StyleSheet.flatten([
-          styles.indicator,
-          { backgroundColor: colors.primary },
-          indicatorStyle,
-        ])}>
+        style={StyleSheet.flatten([styles.indicator, indicatorStyle])}>
         <Icon
           as={Check}
-          size={16}
-          strokeWidth={Platform.OS === 'web' ? 2.5 : 3.5}
+          size={14}
+          strokeWidth={Platform.OS === 'web' ? 2.5 : 3}
           color={iconColor ?? colors.primaryForeground}
           aria-hidden
         />

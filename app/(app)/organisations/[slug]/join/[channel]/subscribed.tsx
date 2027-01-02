@@ -1,9 +1,9 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
+import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { QuestionField } from '@/components/question-field';
-import { RelaySourceRow } from '@/components/relay-source-row';
 import { goBack } from '@/components/screen-header';
 import { SheetScreen } from '@/components/sheet-screen';
 import { ErrorNotice, ErrorState, LoadingRows } from '@/components/states';
@@ -15,63 +15,55 @@ import {
   ApiError,
   type Answers,
   type JoinChannel,
-  type RelaySource,
-  type SubscriptionGroup,
+  type SubscriberQuestions,
 } from '@/lib/api/types';
 import { joinRoute, joinTarget } from '@/lib/join-link';
-import { spacing } from '@/lib/theme';
+import { spacing, typeScale, useTheme } from '@/lib/theme';
+import { FONT_FAMILY } from '@/lib/theme/fonts';
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.md },
+  section: { gap: spacing.xxl },
   questions: { gap: spacing.md },
-  relays: { gap: spacing.sm },
+  paragraph: { textAlign: 'center', paddingHorizontal: spacing.lg },
+  channelName: {
+    fontFamily: FONT_FAMILY.semibold,
+    fontSize: typeScale.xxl.fontSize,
+    lineHeight: typeScale.xxl.lineHeight,
+  },
 });
 
 /**
- * The sheet that opens after a person subscribes. Thanks, optional questions,
- * and relay switches sit in one scroll. Nothing on it is required, and closing
- * it never affects the subscription.
+ * The sheet that opens after a person subscribes. Thanks and optional questions
+ * sit in one scroll. Nothing on it is required, and closing it never affects
+ * the subscription.
  *
  * The address can be opened on its own. If this person is not subscribed to
  * the channel, they are sent to the channel, so the sheet never says they
  * subscribed when they did not. Opening it is not recorded.
  */
 export default function SubscribedSheet() {
+  const { colors } = useTheme();
   const { slug, channel: channelId } = useLocalSearchParams<{ slug: string; channel: string }>();
   const join = useResource(`join:${slug}:${channelId}`, (api) =>
     api.getJoinChannel(slug, channelId)
   );
-  const subscriptions = useResource('subscriptions', (api) => api.listSubscriptions());
+  const asked = useResource('questions', (api) => api.listQuestions());
   const [heldJoin, setHeldJoin] = useState<JoinChannel>();
-  const [heldSubscriptions, setHeldSubscriptions] = useState<SubscriptionGroup[]>();
+  const [heldAsked, setHeldAsked] = useState<SubscriberQuestions>();
   const [answers, setAnswers] = useState<Answers>({});
-  const [accepted, setAccepted] = useState<Record<string, boolean>>();
-  const [savingRelay, setSavingRelay] = useState(false);
   const [savingAnswers, setSavingAnswers] = useState(false);
-  const [relayFailure, setRelayFailure] = useState<ApiError | null>(null);
   const [answerFailure, setAnswerFailure] = useState<ApiError | null>(null);
 
   if (join.data !== undefined && heldJoin === undefined) {
     setHeldJoin(join.data);
   }
 
-  if (subscriptions.data !== undefined && heldSubscriptions === undefined) {
-    setHeldSubscriptions(subscriptions.data);
+  if (asked.data !== undefined && heldAsked === undefined) {
+    setHeldAsked(asked.data);
   }
 
   const data = heldJoin ?? join.data;
-  const groups = heldSubscriptions ?? subscriptions.data;
-
-  if (accepted === undefined && data !== undefined && groups !== undefined) {
-    const sources = relaySourcesFor(groups, channelId, data.channel.relaySources);
-    setAccepted(
-      Object.fromEntries(
-        sources.flatMap((source) =>
-          source.id === undefined ? [] : [[source.id, source.accepted === true]]
-        )
-      )
-    );
-  }
+  const askedQuestions = heldAsked ?? asked.data;
 
   if (data !== undefined && !data.channel.subscribed) {
     const target = joinTarget(slug, channelId);
@@ -79,58 +71,39 @@ export default function SubscribedSheet() {
     return <Redirect href={target === null ? '/discover' : joinRoute(target)} />;
   }
 
-  if (data === undefined || groups === undefined || accepted === undefined) {
-    const error = join.error ?? subscriptions.error;
-
+  if (data === undefined) {
     return (
       <SheetScreen title="Subscribed">
-        {error === undefined ? (
+        {join.error === undefined ? (
           <LoadingRows rows={2} />
         ) : (
-          <ErrorState
-            error={error}
-            onRetry={() => {
-              join.reload();
-              subscriptions.reload();
-            }}
-          />
+          <ErrorState error={join.error} onRetry={join.reload} />
         )}
       </SheetScreen>
     );
   }
 
-  const sources = relaySourcesFor(groups, channelId, data.channel.relaySources);
-  const asks = data.questions.length > 0;
-  const relays = sources.length > 0;
-
-  const setRelay = async (relayId: string, nextChecked: boolean) => {
-    if (api.updateRelays === undefined || accepted === undefined || savingRelay) {
-      return;
-    }
-
-    const previous = accepted;
-    const next = { ...accepted, [relayId]: nextChecked };
-    const chosen = sources.flatMap((source) =>
-      source.id !== undefined && next[source.id] === true ? [source.id] : []
+  if (asked.data === undefined && asked.error === undefined && heldAsked === undefined) {
+    return (
+      <SheetScreen title="Subscribed">
+        <LoadingRows rows={2} />
+      </SheetScreen>
     );
+  }
 
-    setAccepted(next);
-    setSavingRelay(true);
-    setRelayFailure(null);
-
-    try {
-      await api.updateRelays(channelId, chosen);
-    } catch (error) {
-      setAccepted(previous);
-      setRelayFailure(
-        error instanceof ApiError
-          ? error
-          : new ApiError('unexpected', 'Nothing was changed. Try again.')
-      );
-    } finally {
-      setSavingRelay(false);
-    }
-  };
+  const unansweredIds =
+    askedQuestions === undefined
+      ? null
+      : new Set(
+          askedQuestions.questions
+            .filter((question) => question.answer.length === 0)
+            .map((question) => question.id)
+        );
+  const questions =
+    unansweredIds === null
+      ? data.questions
+      : data.questions.filter((question) => unansweredIds.has(question.id));
+  const asks = questions.length > 0;
 
   const finish = async () => {
     const chosen = Object.fromEntries(
@@ -147,7 +120,7 @@ export default function SubscribedSheet() {
     setAnswerFailure(null);
 
     try {
-      await api.saveAnswers(channelId, chosen);
+      await api.saveAnswers(chosen);
       goBack();
     } catch (error) {
       const failure =
@@ -166,15 +139,22 @@ export default function SubscribedSheet() {
   };
 
   return (
-    <SheetScreen title={`Thanks for subscribing to ${data.channel.name}`}>
+    <SheetScreen
+      title={
+        <>
+          Thanks for subscribing to{' '}
+          <Text style={[styles.channelName, { color: colors.primary }]}>{data.channel.name}</Text>
+        </>
+      }
+      icon={Check}>
       {asks ? (
         <View style={styles.section}>
-          <Text variant="muted">
-            To help {data.organisation.name} send you relevant nudges, answer the questions below.
-            They are optional, and {data.organisation.name} only sees totals, not who answered.
+          <Text variant="muted" style={styles.paragraph}>
+            To help {data.organisation.name} send you relevant nudges, please answer the questions
+            below. They are optional, and organisations can only see totals, not who answered.
           </Text>
           <View style={styles.questions}>
-            {data.questions.map((question) => (
+            {questions.map((question) => (
               <QuestionField
                 key={question.id}
                 question={question}
@@ -186,36 +166,10 @@ export default function SubscribedSheet() {
             ))}
           </View>
         </View>
-      ) : null}
-      {relays ? (
-        <View style={styles.section}>
-          <Text variant="h4" aria-level={2}>
-            Also includes nudges from
-          </Text>
-          {relayFailure === null ? null : (
-            <ErrorNotice error={relayFailure} action="The relay choice was not saved" />
-          )}
-          <View style={styles.relays}>
-            {sources.map((source) => (
-              <RelaySourceRow
-                key={source.id ?? `${source.channel}:${source.organisation}`}
-                source={source}
-                checked={source.id === undefined ? false : accepted?.[source.id] === true}
-                disabled={savingRelay || source.id === undefined}
-                onCheckedChange={
-                  source.id === undefined
-                    ? undefined
-                    : (checked) => {
-                        void setRelay(source.id as string, checked);
-                      }
-                }
-              />
-            ))}
-          </View>
-        </View>
-      ) : null}
-      {asks || relays ? null : (
-        <Text variant="muted">New nudges from this channel will arrive in your inbox.</Text>
+      ) : (
+        <Text variant="muted" style={styles.paragraph}>
+          New nudges from this channel will arrive in your inbox.
+        </Text>
       )}
       {answerFailure === null ? null : (
         <ErrorNotice error={answerFailure} action="The answers were not saved" />
@@ -225,24 +179,4 @@ export default function SubscribedSheet() {
       </Button>
     </SheetScreen>
   );
-}
-
-function relaySourcesFor(
-  groups: SubscriptionGroup[],
-  channelId: string,
-  disclosed: RelaySource[]
-): RelaySource[] {
-  const subscribed = groups
-    .flatMap((group) => group.channels)
-    .find((channel) => channel.id === channelId);
-  const acceptedById = new Map(
-    (subscribed?.relaySources ?? []).flatMap((source) =>
-      source.id === undefined ? [] : [[source.id, source.accepted === true]]
-    )
-  );
-
-  return disclosed.map((source) => ({
-    ...source,
-    accepted: source.id === undefined ? undefined : (acceptedById.get(source.id) ?? false),
-  }));
 }

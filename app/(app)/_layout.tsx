@@ -46,6 +46,10 @@ export default function AppLayout() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="organisations/[slug]/index" options={{ title: 'Organisation' }} />
       <Stack.Screen name="organisations/[slug]/join/[channel]" options={{ title: 'Channel' }} />
+      <Stack.Screen
+        name="organisations/[slug]/join/[channel]/settings"
+        options={{ title: 'Channel settings' }}
+      />
       <Stack.Screen name="organisations/[slug]/join/[channel]/subscribed" options={sheetOptions} />
       <Stack.Screen name="nudges/[id]" options={{ headerShown: false }} />
     </Stack>

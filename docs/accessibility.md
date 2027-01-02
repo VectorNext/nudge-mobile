@@ -11,7 +11,7 @@ This is a target, not a result. The app is a prototype. It has not been audited,
 - Build a control from `components/ui`. Those components carry the role and the state: a button, a switch with on and off, a checkbox, a radio button in a group, a pressed filter, a dialog.
 - A control with no text has an `accessibilityLabel` that says what it does, such as "Check for new nudges". When a control shows text and also has a label, the label starts with that text, so a person using voice control can say what they see.
 - A row that opens something is one element for a screen reader. Put the label on the `Pressable` and write it as one sentence: who it is from, the title, the preview, the types, when it arrived. `components/inbox-row.tsx` is the pattern.
-- A picture that repeats text beside it is hidden with `aria-hidden`. An organisation's logo or initial is hidden, because the name is always beside it.
+- A picture that repeats text beside it is hidden with `aria-hidden`. An organisation's logo or initial is hidden, because the name is always beside it. A category icon beside an organisation's name is hidden the same way.
 - A screen has one title, drawn with `variant="h1"`, and its sections use headings. A screen reader can move between them.
 - The chosen tab is not shown by colour alone. Its icon is drawn heavier, and the tab bar reports which tab is selected.
 
@@ -19,7 +19,7 @@ This is a target, not a result. The app is a prototype. It has not been audited,
 
 - Text follows the phone's text size. Do not set `allowFontScaling={false}` or `maxFontSizeMultiplier` on text a person reads. The one exception is the initial inside a logo tile, which is decoration.
 - Give a control a minimum height, never a fixed one, so it grows with its text. Use `minHeight: 48` in its `StyleSheet` as a starting point.
-- Do not cut off text that a person needs. A nudge's title in the inbox is shown in full. The preview under it is cut at two lines, because the whole nudge is one tap away.
+- Do not cut off text that a person needs. A nudge's title in the inbox is shown in full. The preview under it is cut at two lines, because the whole nudge is one tap away. An answer on the Questions list is cut at one line, because the question is one tap away. The row's label still reads the whole answer.
 - A row of filters scrolls sideways. Nothing else on a screen should.
 
 ### Touch targets
@@ -34,6 +34,7 @@ This is a target, not a result. The app is a prototype. It has not been audited,
 - Use `useTheme().colors` from `lib/theme` for the current appearance. System follows the phone; Light and Dark override it. `npm run tokens:sync` copies the portal palette into `tokens/portal-theme.json`, so a fix is made once, in the portal.
 - Text is 4.5:1 against what is behind it. The edge of an input, a checkbox, a radio button, a filter, and a switch is 3:1. `tests/contrast.test.ts` lists the pairs the app draws and fails when a palette change breaks one. Add a pair there when a component draws a new one.
 - Red text is `colors.destructiveForeground`, and only on a card, inside an alert. `colors.destructive` is a fill with white text. The Unsubscribe button on a subscribed channel uses that fill, and so does the button that confirms leaving the channel.
+- A count badge is `CountBadge` in `components/ui/count-badge.tsx`: a small red circle with the number inside. It uses the light destructive fill and white text in both appearances, because the dark destructive fill is too close to a dark card. The number is the state, not the colour alone. Hide the badge from a screen reader when the parent already names the count. On the chosen Unanswered tab the badge has a card-coloured ring, because the red fill is too close to the primary tab fill.
 - The border of a card and of an outline button is decoration. It is about 1.3:1, so never rely on it to show a state.
 - Never show a state by colour alone. Add text or an icon.
 - A nudge keeps the colours its author chose in the light and the dark theme. The screen a nudge is read on is white in both.
@@ -54,15 +55,17 @@ This is a target, not a result. The app is a prototype. It has not been audited,
 
 - An error is drawn with `ErrorState` or `ErrorNotice`. Both have `role="alert"`, so a screen reader reads them when they appear. They say what happened and what was not changed.
 - A notice that is always on the screen has `role="none"`, so it is read in order and does not interrupt.
-- When something changes that a sighted person sees and a screen reader user would not, say it with `AccessibilityInfo.announceForAccessibility`: "Subscribed to Fixtures", "Unsubscribed from Fixtures", "2 new nudges", "Your answers were removed".
-- A question is optional, and says so in its text.
+- When something changes that a sighted person sees and a screen reader user would not, say it with `AccessibilityInfo.announceForAccessibility`: "Subscribed to Fixtures", "Unsubscribed from Fixtures", "Nudges paused for Parish News", "Nudges resumed for Parish News", "2 new nudges", "Your answers were removed".
+- Channel settings uses `SwitchRow` for Pause nudges. The switch reports on and off. While nudges are paused, the channel screen and the Subscriptions card show the words "Nudges paused", not colour alone.
+- A question is always optional. The question screen says so in an info notice. Each question says whether to choose one answer or any that apply.
 
 ### Dialogs, sheets, and menus
 
 - Use `AlertDialog` for a confirmation. Its title names the action, its description asks the question, and each button says what it does: "Unsubscribe", "Stay subscribed". Never "OK" and "Cancel".
+- If leaving a channel would remove a stored answer, the unsubscribe dialog says so in an info notice under the description. The notice is read in order.
 - The destructive button stays in place, and the dialog stays open, until the change has happened or has failed.
-- Use a sheet for content that slides up over the current screen. `SheetScreen` in `components/sheet-screen.tsx` is the pattern: a title, a Close button, and a body that scrolls. A swipe or the Android Back button also closes it, and is never the only way out.
-- After subscribing, the sheet asks optional questions and shows a switch for each relay. Each question says it is optional. A relay switch is named with the channel and the organisation. A save that fails is drawn with `ErrorNotice`.
+- Use a sheet for content that slides up over the current screen. `SheetScreen` in `components/sheet-screen.tsx` is the pattern: a title and a body that scrolls. A swipe or the Android Back button closes it.
+- After subscribing, the sheet asks questions. The intro says they are optional. Each question says whether to choose one answer or any that apply. A save that fails is drawn with `ErrorNotice`.
 - A menu item is 48 tall.
 
 ### Asking for permission
@@ -101,7 +104,7 @@ Nothing automated checks a label, a role, a target size, or the reading order.
 
 Do these on an iPhone and an Android phone before anyone outside the project uses the app, and write the result down.
 
-1. VoiceOver and TalkBack through the whole journey: welcome, discover, an organisation, subscribe, the sheet after subscribing, the inbox, a nudge, subscriptions, settings, reset. Listen for the role, the name, and the state of each control, including the sheet's questions, relay switches, and errors, and for the announcements after a change.
+1. VoiceOver and TalkBack through the whole journey: welcome, the first-run profile, discover, an organisation, subscribe, the sheet after subscribing, the inbox, a nudge, subscriptions, settings, the Questions list with its Unanswered and Answered tabs, and a question, reset. Listen for the role, the name, and the state of each control, including the required state and postcode on the first-run profile, the unanswered count on the Settings Questions row and on the Unanswered tab, the sheet's questions, Prefer not to say, Save, Clear answer, the unsubscribe notice when an answer would be removed, and errors, and for the announcements after a change.
 2. The reading order of the nudge screen: the Back and More controls, the organisation, then the nudge.
 3. Focus when a dialog, a sheet, or a menu opens and closes. It should move in, stay in, and return to the control that opened it. After subscribing, the "Subscribed to" announcement should not be cut off when the sheet opens.
 4. Whether VoiceOver and TalkBack can reach a link in the middle of a paragraph on its own.

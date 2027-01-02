@@ -104,7 +104,7 @@ describe('resetting the demo', () => {
   it('forgets subscriptions, answers, and received nudges, and goes back online', async () => {
     const api = newApi();
     await api.subscribe(CHANNELS.fixtures, { [QUESTIONS.teams]: [`${QUESTIONS.teams}-1`] });
-    await api.setChannelNotifications(CHANNELS.fixtures, true);
+    await api.setChannelPaused(CHANNELS.fixtures, true);
     await api.listInbox({ refresh: true });
     api.setConnection('offline');
 

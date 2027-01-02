@@ -23,6 +23,8 @@ import {
   type OrganisationSummary,
   type Question,
   type QuestionType,
+  type SubscriberQuestion,
+  type SubscriberQuestions,
   type RelaySource,
   type SubscribedChannel,
   type SubscriberGender,
@@ -115,6 +117,7 @@ function questions(value: unknown): Question[] {
             return {
               id: String(choice.id ?? ''),
               label: String(choice.label ?? ''),
+              kind: choice.kind === 'prefer_not_to_say' ? 'prefer_not_to_say' : 'choice',
             };
           })
         : [],
@@ -264,8 +267,20 @@ export class LiveApi implements NudgeApi {
     this.changed();
   }
 
-  async saveAnswers(channelId: string, answers: Answers): Promise<void> {
-    await this.request('PUT', `/me/channels/${channelId}/answers`, { answers });
+  listQuestions(): Promise<SubscriberQuestions> {
+    return this.request('GET', '/me/questions').then((body) => {
+      const data = (body.data ?? {}) as Json;
+      const rows = Array.isArray(data.questions) ? data.questions : [];
+
+      return {
+        unansweredCount: typeof data.unanswered_count === 'number' ? data.unanswered_count : 0,
+        questions: rows.map((item) => this.subscriberQuestion(item as Json)),
+      };
+    });
+  }
+
+  async saveAnswers(answers: Answers): Promise<void> {
+    await this.request('PUT', '/me/answers', { answers });
     this.changed();
   }
 
@@ -283,14 +298,15 @@ export class LiveApi implements NudgeApi {
           name: String(row.name ?? ''),
           icon: String(row.icon ?? ''),
           relaySources: relaySources(row.relay_sources),
-          notifications: false,
+          paused: row.paused === true,
         })),
       }))
     );
   }
 
-  async setChannelNotifications(): Promise<void> {
-    // Push is not part of this demonstration.
+  async setChannelPaused(channelId: string, paused: boolean): Promise<void> {
+    await this.request('PUT', `/me/channels/${channelId}/subscription`, { paused });
+    this.changed();
   }
 
   async updateRelays(channelId: string, relays: string[]): Promise<void> {
@@ -372,6 +388,24 @@ export class LiveApi implements NudgeApi {
               channel: String(shared.channel ?? ''),
               organisation: String(shared.organisation ?? ''),
             },
+    };
+  }
+
+  private subscriberQuestion(row: Json): SubscriberQuestion {
+    const organisation = (row.organisation ?? {}) as Json;
+
+    return {
+      id: String(row.id ?? ''),
+      text: String(row.text ?? ''),
+      type: row.type as QuestionType,
+      multiple: row.multiple === true,
+      organisation: {
+        ...branding(organisation),
+        category: organisation.category as OrganisationCategory,
+      },
+      channels: Array.isArray(row.channels) ? row.channels.map((name) => String(name)) : [],
+      options: questions([{ ...row, options: row.options }])[0]?.options ?? [],
+      answer: Array.isArray(row.answer) ? row.answer.map((id) => String(id)) : [],
     };
   }
 

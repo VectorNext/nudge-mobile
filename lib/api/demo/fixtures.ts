@@ -284,6 +284,13 @@ export const channels: FixtureChannel[] = [
 const option = (question: string, number: number, label: string): QuestionOption => ({
   id: `${question}-${number}`,
   label,
+  kind: 'choice',
+});
+
+const declined = (question: string): QuestionOption => ({
+  id: `${question}-prefer-not-to-say`,
+  label: 'Prefer not to say',
+  kind: 'prefer_not_to_say',
 });
 
 export const questions: FixtureQuestion[] = [
@@ -296,6 +303,7 @@ export const questions: FixtureQuestion[] = [
       option(QUESTIONS.teams, 1, 'Seniors'),
       option(QUESTIONS.teams, 2, 'Under 14s'),
       option(QUESTIONS.teams, 3, 'Under 10s'),
+      declined(QUESTIONS.teams),
     ],
   },
   {
@@ -303,7 +311,11 @@ export const questions: FixtureQuestion[] = [
     text: 'Do you help set up on match days?',
     type: 'true_false',
     multiple: false,
-    options: [option(QUESTIONS.matchDayHelp, 1, 'Yes'), option(QUESTIONS.matchDayHelp, 2, 'No')],
+    options: [
+      option(QUESTIONS.matchDayHelp, 1, 'Yes'),
+      option(QUESTIONS.matchDayHelp, 2, 'No'),
+      declined(QUESTIONS.matchDayHelp),
+    ],
   },
   {
     id: QUESTIONS.binDay,
@@ -316,6 +328,7 @@ export const questions: FixtureQuestion[] = [
       option(QUESTIONS.binDay, 3, 'Wednesday'),
       option(QUESTIONS.binDay, 4, 'Thursday'),
       option(QUESTIONS.binDay, 5, 'Friday'),
+      declined(QUESTIONS.binDay),
     ],
   },
 ];

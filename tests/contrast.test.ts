@@ -5,6 +5,17 @@ import portalTheme from '@/tokens/portal-theme.json';
 
 import { contrast } from './support/contrast';
 
+/** Mix `front` over `behind` at `alpha`, as a translucent fill does. */
+function blend(front: string, behind: string, alpha: number): string {
+  const channel = (hex: string, index: number) =>
+    Number.parseInt(hex.replace('#', '').slice(index, index + 2), 16);
+  const mixed = [0, 2, 4].map((index) =>
+    Math.round(channel(front, index) * alpha + channel(behind, index) * (1 - alpha))
+  );
+
+  return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+}
+
 type ThemeColor = keyof typeof portalTheme.light;
 
 /** Text needs 4.5 to 1. The edge of a control and a meaningful icon need 3 to 1. */
@@ -23,6 +34,7 @@ const PAIRS: [ThemeColor, ThemeColor, number][] = [
   ['muted-foreground', 'background', TEXT],
   ['muted-foreground', 'card', TEXT],
   ['muted-foreground', 'muted', TEXT],
+  ['muted-foreground', 'accent', TEXT],
   ['primary', 'background', TEXT],
   ['primary', 'card', TEXT],
   ['primary', 'accent', TEXT],
@@ -42,6 +54,7 @@ const PAIRS: [ThemeColor, ThemeColor, number][] = [
   // The edge of an input, a checkbox, a radio button, a filter, and an unchecked switch.
   ['muted-foreground', 'card', NOT_TEXT],
   ['muted-foreground', 'background', NOT_TEXT],
+  ['muted-foreground', 'accent', NOT_TEXT],
   ['primary', 'card', NOT_TEXT],
   ['primary', 'background', NOT_TEXT],
 ];
@@ -55,6 +68,24 @@ describe.each(['light', 'dark'] as const)('the %s theme', (scheme) => {
 
   it('draws white on a destructive button at 4.5 to 1 or more', () => {
     expect(contrast('#ffffff', theme.destructive.hex)).toBeGreaterThanOrEqual(TEXT);
+  });
+
+  it('draws an info notice at 4.5 to 1, and its icon at 3 to 1', () => {
+    const fill = blend(theme.primary.hex, theme.background.hex, 0.05);
+
+    expect(contrast(theme.foreground.hex, fill)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(theme.primary.hex, fill)).toBeGreaterThanOrEqual(NOT_TEXT);
+  });
+
+  it('draws the count badge at 4.5 to 1, and its fill against the card at 3 to 1', () => {
+    const fill = portalTheme.light.destructive.hex;
+
+    expect(contrast('#ffffff', fill)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(fill, theme.card.hex)).toBeGreaterThanOrEqual(NOT_TEXT);
+    expect(contrast(fill, theme.background.hex)).toBeGreaterThanOrEqual(NOT_TEXT);
+    // On the chosen Questions tab the badge sits on primary, so a card ring
+    // separates it from that fill.
+    expect(contrast(theme.card.hex, theme.primary.hex)).toBeGreaterThanOrEqual(NOT_TEXT);
   });
 });
 

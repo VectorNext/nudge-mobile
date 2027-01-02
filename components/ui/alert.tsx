@@ -7,12 +7,14 @@ import { Text } from '@/components/ui/text';
 import { radius, spacing, typeScale, useTheme } from '@/lib/theme';
 import { FONT_FAMILY } from '@/lib/theme/fonts';
 
+type AlertVariant = 'default' | 'destructive' | 'info';
+
 type AlertProps = React.ComponentProps<typeof View> & {
   icon: LucideIcon;
   iconColor?: string;
-  variant?: 'default' | 'destructive';
+  variant?: AlertVariant;
 };
-const ErrorContext = createContext(false);
+const AlertContext = createContext<AlertVariant>('default');
 
 const styles = StyleSheet.create({
   notice: {
@@ -29,37 +31,78 @@ const styles = StyleSheet.create({
   title: { fontFamily: FONT_FAMILY.medium },
 });
 
+/** Mix a theme colour over what is behind it. */
+function withAlpha(hex: string, alpha: number): string {
+  const value = hex.replace('#', '');
+  const r = Number.parseInt(value.slice(0, 2), 16);
+  const g = Number.parseInt(value.slice(2, 4), 16);
+  const b = Number.parseInt(value.slice(4, 6), 16);
+
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 /** Use role="none" for standing notices that shouldn't interrupt a screen reader. */
-export function Alert({ icon, iconColor, variant, children, style, ...props }: AlertProps) {
+export function Alert({
+  icon,
+  iconColor,
+  variant = 'default',
+  children,
+  style,
+  ...props
+}: AlertProps) {
   const { colors } = useTheme();
   const error = variant === 'destructive';
+  const info = variant === 'info';
+
   return (
     <View
       role="alert"
       {...props}
-      style={[styles.notice, { backgroundColor: colors.card, borderColor: colors.border }, style]}>
+      style={[
+        styles.notice,
+        {
+          backgroundColor: info ? withAlpha(colors.primary, 0.05) : colors.card,
+          borderColor: info ? withAlpha(colors.primary, 0.15) : colors.border,
+        },
+        style,
+      ]}>
       <View style={styles.icon} aria-hidden>
         <Icon
           as={icon}
           size={18}
-          color={iconColor ?? (error ? colors.destructiveForeground : colors.cardForeground)}
+          color={
+            iconColor ??
+            (error ? colors.destructiveForeground : info ? colors.primary : colors.cardForeground)
+          }
         />
       </View>
-      <ErrorContext.Provider value={error}>
+      <AlertContext.Provider value={variant}>
         <View style={styles.copy}>{children}</View>
-      </ErrorContext.Provider>
+      </AlertContext.Provider>
     </View>
   );
 }
 
 export function AlertTitle({ style, ...props }: React.ComponentProps<typeof Text>) {
   const { colors } = useTheme();
-  const color = useContext(ErrorContext) ? colors.destructiveForeground : colors.cardForeground;
+  const variant = useContext(AlertContext);
+  const color =
+    variant === 'destructive'
+      ? colors.destructiveForeground
+      : variant === 'info'
+        ? colors.foreground
+        : colors.cardForeground;
   return <Text {...props} style={[typeScale.sm, styles.title, { color }, style]} />;
 }
 
 export function AlertDescription({ style, ...props }: React.ComponentProps<typeof Text>) {
   const { colors } = useTheme();
-  const color = useContext(ErrorContext) ? colors.destructiveForeground : colors.mutedForeground;
+  const variant = useContext(AlertContext);
+  const color =
+    variant === 'destructive'
+      ? colors.destructiveForeground
+      : variant === 'info'
+        ? colors.foreground
+        : colors.mutedForeground;
   return <Text {...props} style={[typeScale.sm, { color }, style]} />;
 }

@@ -304,24 +304,22 @@ function YearField({
 }
 
 /**
- * Optional profile fields. Saving and clearing go through the API. Skip, when
- * shown, sends nothing. A first-run save sends only the fields that have a
- * value. Settings sends every field, so a blank one is cleared.
+ * Profile fields. Saving and clearing go through the API. A first-run save
+ * sends only the fields that have a value, and requires a state and a
+ * postcode. Settings sends every field, so a blank one is cleared.
  */
 export function ProfileForm({
   initialProfile,
   saveLabel,
-  skipLabel,
   allowClear = false,
+  requireLocation = false,
   onSaved,
-  onSkip,
 }: {
   initialProfile: SubscriberProfile | null;
   saveLabel: string;
-  skipLabel?: string;
   allowClear?: boolean;
+  requireLocation?: boolean;
   onSaved: (profile: SubscriberProfile) => void;
-  onSkip?: () => void;
 }) {
   const { colors } = useTheme();
   const starting = initialProfile ?? EMPTY;
@@ -329,7 +327,7 @@ export function ProfileForm({
   const [year, setYear] = useState(starting.birth_year === null ? '' : String(starting.birth_year));
   const [gender, setGender] = useState<SubscriberGender | null>(starting.gender);
   const [region, setRegion] = useState<SubscriberRegion | null>(starting.region_code);
-  const [errors, setErrors] = useState<{ postcode?: string; year?: string }>({});
+  const [errors, setErrors] = useState<{ postcode?: string; year?: string; state?: string }>({});
   const [failure, setFailure] = useState<ApiError | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -363,9 +361,15 @@ export function ProfileForm({
   };
 
   const submit = () => {
-    const nextErrors: { postcode?: string; year?: string } = {};
+    const nextErrors: { postcode?: string; year?: string; state?: string } = {};
 
-    if (postcode !== '' && !POSTCODE.test(postcode)) {
+    if (requireLocation && region === null) {
+      nextErrors.state = 'Choose a state.';
+    }
+
+    if (requireLocation && postcode === '') {
+      nextErrors.postcode = 'Enter a four-digit postcode.';
+    } else if (postcode !== '' && !POSTCODE.test(postcode)) {
       nextErrors.postcode = 'Enter a four-digit postcode.';
     }
 
@@ -375,7 +379,11 @@ export function ProfileForm({
 
     setErrors(nextErrors);
 
-    if (nextErrors.postcode !== undefined || nextErrors.year !== undefined) {
+    if (
+      nextErrors.postcode !== undefined ||
+      nextErrors.year !== undefined ||
+      nextErrors.state !== undefined
+    ) {
       return;
     }
 
@@ -443,46 +451,41 @@ export function ProfileForm({
 
   return (
     <View style={styles.form}>
-      <Text variant="muted">
-        <Text variant="muted" style={styles.optional}>
-          These details are optional.
-        </Text>{' '}
-        They can be used to send more relevant nudges. Organisations never know who you are.
-      </Text>
       <View style={styles.field}>
         <FieldLabel
           labelId="state-label"
-          label="State"
+          label={requireLocation ? 'State (required)' : 'State'}
           clearLabel="Clear state"
           disabled={saving}
           onClear={
-            region === null
-              ? undefined
-              : () => {
-                  if (allowClear && starting.region_code !== null) {
-                    void clear('region_code');
-
-                    return;
-                  }
-
-                  setRegion(null);
-                }
+            allowClear && starting.region_code !== null
+              ? () => void clear('region_code')
+              : undefined
           }
         />
         <ChoiceMenu
           labelId="state-label"
-          label="State"
+          label={requireLocation ? 'State (required)' : 'State'}
           placeholder="Choose a state"
           value={region}
           choices={STATES}
           disabled={saving}
-          onChange={setRegion}
+          invalid={errors.state !== undefined}
+          onChange={(value) => {
+            setRegion(value);
+            setErrors((before) => ({ ...before, state: undefined }));
+          }}
         />
+        {errors.state === undefined ? null : (
+          <Text role="alert" style={{ color: colors.destructiveForeground }}>
+            {errors.state}
+          </Text>
+        )}
       </View>
       <View style={styles.field}>
         <FieldLabel
           labelId="postcode-label"
-          label="Postcode"
+          label={requireLocation ? 'Postcode (required)' : 'Postcode'}
           clearLabel="Clear postcode"
           disabled={saving}
           onClear={
@@ -492,7 +495,7 @@ export function ProfileForm({
         <Input
           aria-labelledby="postcode-label"
           aria-invalid={errors.postcode !== undefined}
-          accessibilityLabel="Postcode"
+          accessibilityLabel={requireLocation ? 'Postcode (required)' : 'Postcode'}
           autoComplete="postal-code"
           inputMode="numeric"
           keyboardType="number-pad"
@@ -544,17 +547,7 @@ export function ProfileForm({
           clearLabel="Clear gender"
           disabled={saving}
           onClear={
-            gender === null
-              ? undefined
-              : () => {
-                  if (allowClear && starting.gender !== null) {
-                    void clear('gender');
-
-                    return;
-                  }
-
-                  setGender(null);
-                }
+            allowClear && starting.gender !== null ? () => void clear('gender') : undefined
           }
         />
         <ChoiceMenu
@@ -566,18 +559,12 @@ export function ProfileForm({
           disabled={saving}
           onChange={setGender}
         />
-        <Text variant="muted">Prefer not to say is stored, and organisations cannot target it.</Text>
       </View>
       {failure === null ? null : <ErrorNotice error={failure} action="The profile was not saved" />}
       <View style={styles.actions}>
         <Button size="lg" disabled={saving} aria-busy={saving} onPress={submit}>
           <Text>{saving ? 'Saving…' : saveLabel}</Text>
         </Button>
-        {skipLabel === undefined || onSkip === undefined ? null : (
-          <Button variant="outline" disabled={saving} onPress={onSkip}>
-            <Text>{skipLabel}</Text>
-          </Button>
-        )}
       </View>
     </View>
   );
@@ -601,7 +588,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   clearPressed: { opacity: 0.7 },
-  optional: { fontFamily: FONT_FAMILY.semibold },
   menuTrigger: { justifyContent: 'space-between', alignSelf: 'stretch' },
   menuValue: { flex: 1, textAlign: 'left' },
   menu: { width: '100%', maxWidth: 360 },

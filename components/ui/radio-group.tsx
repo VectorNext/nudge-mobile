@@ -1,22 +1,30 @@
 import * as RadioGroupPrimitive from '@rn-primitives/radio-group';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { usePressableControl, type ValidationProps } from '@/components/ui/input';
-import { radius, spacing, useTheme } from '@/lib/theme';
+import { radius, useTheme } from '@/lib/theme';
+
+const SIZE = 16;
+const DOT = 8;
+const HIT_SLOP = 16;
 
 const styles = StyleSheet.create({
   group: { gap: 0 },
   disabled: { opacity: 0.5 },
   item: {
-    width: spacing.xxl,
-    height: spacing.xxl,
+    width: SIZE,
+    height: SIZE,
     flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
+    borderWidth: 1,
     borderRadius: radius.full,
   },
-  indicator: { width: spacing.md, height: spacing.md, borderRadius: radius.full },
+  indicator: {
+    width: DOT,
+    height: DOT,
+    borderRadius: radius.full,
+  },
 });
 
 export function RadioGroup({
@@ -31,27 +39,31 @@ export function RadioGroup({
   );
 }
 
-const DEFAULT_HIT_SLOP = 12;
-
 /**
- * The circle is 24 across and reaches 48 with the hit slop. For a choice with
- * a visible label, use `RadioOption` so the label and the circle are one target.
+ * The circle is 16 across, matching the portal radio, and reaches 48 with the
+ * hit slop. For a choice with a visible label, use `RadioOption` so the label
+ * and the circle are one target.
  */
-export function RadioGroupItem(
-  props: React.ComponentProps<typeof RadioGroupPrimitive.Item> & ValidationProps
-) {
+export function RadioGroupItem({
+  checked,
+  ...props
+}: React.ComponentProps<typeof RadioGroupPrimitive.Item> &
+  ValidationProps & { checked?: boolean }) {
   const { colors, scheme } = useTheme();
   const control = usePressableControl(props, [
     styles.item,
-    { borderColor: colors.mutedForeground },
-    scheme === 'dark' && { backgroundColor: `${colors.input}4d` },
+    {
+      borderColor: checked ? colors.primary : colors.mutedForeground,
+      backgroundColor: checked ? colors.primary : 'transparent',
+    },
+    scheme === 'dark' && !checked && { backgroundColor: `${colors.input}4d` },
   ]);
 
   return (
-    <RadioGroupPrimitive.Item hitSlop={DEFAULT_HIT_SLOP} {...props} {...control}>
-      <RadioGroupPrimitive.Indicator
-        style={{ ...styles.indicator, backgroundColor: colors.primary }}
-      />
+    <RadioGroupPrimitive.Item hitSlop={HIT_SLOP} {...props} {...control}>
+      <RadioGroupPrimitive.Indicator asChild>
+        <View style={[styles.indicator, { backgroundColor: colors.primaryForeground }]} />
+      </RadioGroupPrimitive.Indicator>
     </RadioGroupPrimitive.Item>
   );
 }

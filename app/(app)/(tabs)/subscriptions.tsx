@@ -22,11 +22,16 @@ import { iconFor } from '@/lib/icons';
 import { pageInset, radius, spacing, useTheme } from '@/lib/theme';
 
 /**
- * One subscribed channel: what it is, its notification choice, and the way
- * out. The switch shows the new choice at once and goes back if it could not
- * be saved. Turning it on asks the phone for no permission.
+ * One subscribed channel: what it is, whether nudges are paused, relay
+ * choices, and the way out.
  */
-function ChannelCard({ channel }: { channel: SubscribedChannel }) {
+function ChannelCard({
+  channel,
+  organisation,
+}: {
+  channel: SubscribedChannel;
+  organisation: string;
+}) {
   const { colors } = useTheme();
   // The choice just made, and the saved choice it was made over. It is shown
   // only until the saved choice changes, so a newer saved value always wins.
@@ -66,6 +71,7 @@ function ChannelCard({ channel }: { channel: SubscribedChannel }) {
           <Text variant="h4" aria-level={3}>
             {channel.name}
           </Text>
+          {channel.paused ? <Text>Nudges paused</Text> : null}
           {relays === null ? null : <Text variant="muted">{relays}</Text>}
         </View>
       </View>
@@ -85,7 +91,17 @@ function ChannelCard({ channel }: { channel: SubscribedChannel }) {
       {failure === null ? null : (
         <ErrorNotice error={failure} action="The relay choice was not saved" />
       )}
-      <UnsubscribeDialog channel={channel} />
+      <Link
+        href={{
+          pathname: '/organisations/[slug]/join/[channel]/settings',
+          params: { slug: organisation, channel: channel.id },
+        }}
+        asChild>
+        <Button variant="outline" accessibilityLabel={`Channel settings for ${channel.name}`}>
+          <Text>Channel settings</Text>
+        </Button>
+      </Link>
+      <UnsubscribeDialog channel={channel} organisation={organisation} />
     </Card>
   );
 }
@@ -117,7 +133,7 @@ function OrganisationGroup({ group }: { group: SubscriptionGroup }) {
         </OrganisationLink>
       </Link>
       {group.channels.map((channel) => (
-        <ChannelCard key={channel.id} channel={channel} />
+        <ChannelCard key={channel.id} channel={channel} organisation={group.organisation.slug} />
       ))}
     </View>
   );

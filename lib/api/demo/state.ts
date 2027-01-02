@@ -21,6 +21,8 @@ import {
   type OrganisationCategory,
   type OrganisationSummary,
   type RelaySource,
+  type SubscriberQuestion,
+  type SubscriberQuestions,
   type SubscriptionGroup,
 } from '@/lib/api/types';
 import type { NudgeBlock } from '@/lib/nudges/types';
@@ -35,7 +37,7 @@ import type { NudgeBlock } from '@/lib/nudges/types';
  */
 export type Subscription = {
   channel: string;
-  notifications: boolean;
+  paused: boolean;
 };
 
 export type Delivery = {
@@ -143,7 +145,9 @@ function acceptedAnswers(channel: FixtureChannel, answers: Answers): Answers {
     }
 
     const known = question.options.map((option) => option.id).filter((id) => chosen.includes(id));
-    const kept = question.multiple ? known : known.slice(0, 1);
+    const declined = question.options.find((option) => option.kind === 'prefer_not_to_say');
+    const mixed = declined !== undefined && known.includes(declined.id) && known.length > 1;
+    const kept = mixed ? [] : question.multiple ? known : known.slice(0, 1);
 
     if (kept.length > 0) {
       accepted[questionId] = kept;
@@ -197,29 +201,74 @@ export function subscribe(
   return {
     subscriptions: isSubscribed(state, channelId)
       ? state.subscriptions
-      : [...state.subscriptions, { channel: channelId, notifications: false }],
+      : [...state.subscriptions, { channel: channelId, paused: false }],
     answers: { ...state.answers, ...acceptedAnswers(channel, answers) },
     inbox: state.inbox,
   };
 }
 
+const askedQuestionIds = (state: DemoState): Set<string> =>
+  new Set(
+    state.subscriptions.flatMap((subscription) => channelById.get(subscription.channel)?.questions ?? [])
+  );
+
 /**
- * Saves answers to questions this channel asks. An omitted question is left
- * unchanged. An empty list clears that answer.
+ * Questions asked on a channel this person follows, once each.
  */
-export function saveAnswers(state: DemoState, channelId: string, answers: Answers): DemoState {
-  if (!isSubscribed(state, channelId)) {
-    throw new ApiError('not_found', 'This channel is not one you follow.');
+export function listQuestions(state: DemoState): SubscriberQuestions {
+  const asked = askedQuestionIds(state);
+  const rows: SubscriberQuestion[] = [];
+
+  for (const question of questions) {
+    if (!asked.has(question.id)) {
+      continue;
+    }
+
+    const channelNames = channels
+      .filter(
+        (channel) =>
+          channel.questions.includes(question.id) && isSubscribed(state, channel.id)
+      )
+      .map((channel) => channel.name)
+      .sort((left, right) => left.localeCompare(right));
+    const organisation = organisationBySlug.get(
+      channels.find((channel) => channel.questions.includes(question.id))?.organisation ?? ''
+    );
+
+    if (organisation === undefined) {
+      continue;
+    }
+
+    rows.push({
+      ...question,
+      organisation: { ...brandingOf(organisation), category: organisation.category },
+      channels: channelNames,
+      answer: state.answers[question.id] ?? [],
+    });
   }
 
-  const channel = liveChannel(channelId);
+  rows.sort((left, right) => left.text.localeCompare(right.text) || left.id.localeCompare(right.id));
+
+  return {
+    unansweredCount: rows.filter((row) => row.answer.length === 0).length,
+    questions: rows,
+  };
+}
+
+/**
+ * Saves answers to questions this person is asked. An omitted question is left
+ * unchanged. An empty list clears that answer.
+ */
+export function saveAnswers(state: DemoState, answers: Answers): DemoState {
+  const asked = askedQuestionIds(state);
   const next = { ...state.answers };
 
   for (const questionId of Object.keys(answers)) {
-    if (!channel.questions.includes(questionId)) {
-      throw new ApiError('invalid', 'This channel does not ask that question.');
+    if (!asked.has(questionId)) {
+      throw new ApiError('invalid', 'This question is not one you are asked.');
     }
 
+    const question = questionById.get(questionId);
     const chosen = answers[questionId] ?? [];
 
     if (chosen.length === 0) {
@@ -227,13 +276,24 @@ export function saveAnswers(state: DemoState, channelId: string, answers: Answer
       continue;
     }
 
-    const accepted = acceptedAnswers(channel, { [questionId]: chosen })[questionId];
+    if (question === undefined) {
+      throw new ApiError('invalid', 'This question is not one you are asked.');
+    }
 
-    if (accepted === undefined) {
+    const known = question.options.map((option) => option.id).filter((id) => chosen.includes(id));
+    const declined = question.options.find((option) => option.kind === 'prefer_not_to_say');
+
+    if (declined !== undefined && known.includes(declined.id) && known.length > 1) {
+      throw new ApiError('invalid', 'Prefer not to say cannot be chosen with another answer.');
+    }
+
+    const kept = question.multiple ? known : known.slice(0, 1);
+
+    if (kept.length === 0 || kept.length !== chosen.length) {
       throw new ApiError('invalid', 'Choose an answer from this question.');
     }
 
-    next[questionId] = accepted;
+    next[questionId] = kept;
   }
 
   return { ...state, answers: next };
@@ -260,11 +320,7 @@ export function unsubscribe(state: DemoState, channelId: string): DemoState {
   };
 }
 
-export function setChannelNotifications(
-  state: DemoState,
-  channelId: string,
-  enabled: boolean
-): DemoState {
+export function setChannelPaused(state: DemoState, channelId: string, paused: boolean): DemoState {
   if (!isSubscribed(state, channelId)) {
     throw new ApiError('not_found', 'You are not subscribed to this channel.');
   }
@@ -272,9 +328,7 @@ export function setChannelNotifications(
   return {
     ...state,
     subscriptions: state.subscriptions.map((subscription) =>
-      subscription.channel === channelId
-        ? { ...subscription, notifications: enabled }
-        : subscription
+      subscription.channel === channelId ? { ...subscription, paused } : subscription
     ),
   };
 }
@@ -290,7 +344,7 @@ export function receiveNext(state: DemoState, now: Date): DemoState {
   for (const subscription of state.subscriptions) {
     const channel = channelById.get(subscription.channel);
 
-    if (channel === undefined || channel.status !== 'live') {
+    if (subscription.paused || channel === undefined || channel.status !== 'live') {
       continue;
     }
 
@@ -407,7 +461,7 @@ export function listSubscriptions(state: DemoState): SubscriptionGroup[] {
       name: channel.name,
       icon: channel.icon,
       relaySources: relaySourcesOf(channel),
-      notifications: subscription.notifications,
+      paused: subscription.paused,
     });
     groups.set(organisation.slug, group);
   }
