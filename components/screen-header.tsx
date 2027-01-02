@@ -8,7 +8,8 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { pageInset, radius, spacing, useTheme } from '@/lib/theme';
 
-const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+/** Leaves this screen. If there is nowhere to go back to, the inbox. */
+export const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 /**
  * A bar below the status bar. With Back, the title is centred. Without Back,

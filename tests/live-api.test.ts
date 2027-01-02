@@ -44,9 +44,9 @@ describe('the live API', () => {
   });
 
   it('registers only when no credentials are stored', async () => {
-    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
-      jsonResponse(201, { data: { credentials } })
-    );
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(jsonResponse(201, { data: { credentials } }));
     const api = new LiveApi();
 
     await api.ensureRegistered();
@@ -84,21 +84,25 @@ describe('the live API', () => {
     mockMemory.set('nudge.credentials', JSON.stringify(credentials));
     const renewed = { ...credentials, access_token: 'access-2', renewal_token: 'renew-2' };
     let renewals = 0;
-    jest.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      const authorization = String((init?.headers as Record<string, string> | undefined)?.Authorization ?? '');
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const authorization = String(
+          (init?.headers as Record<string, string> | undefined)?.Authorization ?? ''
+        );
 
-      if (url.includes('/me/token/renew')) {
-        renewals += 1;
-        return jsonResponse(200, { data: { credentials: renewed } });
-      }
+        if (url.includes('/me/token/renew')) {
+          renewals += 1;
+          return jsonResponse(200, { data: { credentials: renewed } });
+        }
 
-      if (authorization.includes('access-1')) {
-        return jsonResponse(401, { message: 'Unauthenticated.' });
-      }
+        if (authorization.includes('access-1')) {
+          return jsonResponse(401, { message: 'Unauthenticated.' });
+        }
 
-      return jsonResponse(200, { data: [] });
-    });
+        return jsonResponse(200, { data: [] });
+      });
     const api = new LiveApi();
 
     await Promise.all([api.listOrganisations({}), api.listSubscriptions()]);
@@ -117,7 +121,9 @@ describe('the live API', () => {
     await expect(api.listOrganisations({})).rejects.toMatchObject({ kind: 'unauthenticated' });
     expect(mockMemory.get('nudge.credentials')).toContain('access-1');
     expect(
-      fetchMock.mock.calls.some((call: unknown[]) => String(call[0]).includes('/subscriber/register'))
+      fetchMock.mock.calls.some((call: unknown[]) =>
+        String(call[0]).includes('/subscriber/register')
+      )
     ).toBe(false);
   });
 
@@ -142,7 +148,9 @@ describe('the live API', () => {
     await expect(api.listOrganisations({})).rejects.toMatchObject({ kind: 'unexpected' });
     expect(mockMemory.get('nudge.credentials')).toContain('access-1');
     expect(
-      fetchMock.mock.calls.some((call: unknown[]) => String(call[0]).includes('/subscriber/register'))
+      fetchMock.mock.calls.some((call: unknown[]) =>
+        String(call[0]).includes('/subscriber/register')
+      )
     ).toBe(false);
   });
 
@@ -165,7 +173,7 @@ describe('the live API', () => {
     expect(mockMemory.get('nudge.credentials')).toContain('access-1');
   });
 
-  it('reads whether a channel asks a question without the questions', async () => {
+  it('reads the questions a channel asks', async () => {
     mockMemory.set('nudge.credentials', JSON.stringify(credentials));
     jest.spyOn(globalThis, 'fetch').mockResolvedValue(
       jsonResponse(200, {
@@ -180,6 +188,18 @@ describe('the live API', () => {
             relay_sources: [],
           },
           asks_questions: true,
+          questions: [
+            {
+              id: 'question-1',
+              text: 'Which teams do you follow?',
+              type: 'checkbox',
+              multiple: true,
+              options: [
+                { id: 'option-1', label: 'Seniors' },
+                { id: 'option-2', label: 'Under 14s' },
+              ],
+            },
+          ],
         },
       })
     );
@@ -187,7 +207,33 @@ describe('the live API', () => {
 
     await expect(api.getJoinChannel('harbour', 'channel-1')).resolves.toMatchObject({
       asksQuestions: true,
-      questions: [],
+      questions: [
+        {
+          id: 'question-1',
+          text: 'Which teams do you follow?',
+          type: 'checkbox',
+          multiple: true,
+          options: [
+            { id: 'option-1', label: 'Seniors' },
+            { id: 'option-2', label: 'Under 14s' },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('sends chosen answers for a channel', async () => {
+    mockMemory.set('nudge.credentials', JSON.stringify(credentials));
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(jsonResponse(200, { data: { updated: true } }));
+    const api = new LiveApi();
+
+    await api.saveAnswers('channel-1', { 'question-1': ['option-1'] });
+
+    expect(String(fetchMock.mock.calls[0][0])).toContain('/me/channels/channel-1/answers');
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
+      answers: { 'question-1': ['option-1'] },
     });
   });
 

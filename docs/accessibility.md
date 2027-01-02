@@ -33,7 +33,7 @@ This is a target, not a result. The app is a prototype. It has not been audited,
 
 - Use `useTheme().colors` from `lib/theme` for the current appearance. System follows the phone; Light and Dark override it. `npm run tokens:sync` copies the portal palette into `tokens/portal-theme.json`, so a fix is made once, in the portal.
 - Text is 4.5:1 against what is behind it. The edge of an input, a checkbox, a radio button, a filter, and a switch is 3:1. `tests/contrast.test.ts` lists the pairs the app draws and fails when a palette change breaks one. Add a pair there when a component draws a new one.
-- Red text is `colors.destructiveForeground`, and only on a card, inside an alert. `colors.destructive` is a fill: white text on it is for the button that confirms a destructive action. A button that opens a confirmation uses the usual text colour.
+- Red text is `colors.destructiveForeground`, and only on a card, inside an alert. `colors.destructive` is a fill with white text. The Unsubscribe button on a subscribed channel uses that fill, and so does the button that confirms leaving the channel.
 - The border of a card and of an outline button is decoration. It is about 1.3:1, so never rely on it to show a state.
 - Never show a state by colour alone. Add text or an icon.
 - A nudge keeps the colours its author chose in the light and the dark theme. The screen a nudge is read on is white in both.
@@ -57,10 +57,12 @@ This is a target, not a result. The app is a prototype. It has not been audited,
 - When something changes that a sighted person sees and a screen reader user would not, say it with `AccessibilityInfo.announceForAccessibility`: "Subscribed to Fixtures", "Unsubscribed from Fixtures", "2 new nudges", "Your answers were removed".
 - A question is optional, and says so in its text.
 
-### Dialogs and menus
+### Dialogs, sheets, and menus
 
-- Use `AlertDialog` for a confirmation. Its title is the question, its description says what will happen, and each button says what it does: "Unsubscribe from Fixtures", "Stay subscribed". Never "OK" and "Cancel".
+- Use `AlertDialog` for a confirmation. Its title names the action, its description asks the question, and each button says what it does: "Unsubscribe", "Stay subscribed". Never "OK" and "Cancel".
 - The destructive button stays in place, and the dialog stays open, until the change has happened or has failed.
+- Use a sheet for content that slides up over the current screen. `SheetScreen` in `components/sheet-screen.tsx` is the pattern: a title, a Close button, and a body that scrolls. A swipe or the Android Back button also closes it, and is never the only way out.
+- After subscribing, the sheet asks optional questions and shows a switch for each relay. Each question says it is optional. A relay switch is named with the channel and the organisation. A save that fails is drawn with `ErrorNotice`.
 - A menu item is 48 tall.
 
 ### Asking for permission
@@ -72,8 +74,8 @@ This is a target, not a result. The app is a prototype. It has not been audited,
 
 `components/nudges/nudge-renderer.tsx` draws a nudge. It can only expose what the nudge format carries.
 
-| Block     | What a screen reader gets                                                                              |
-| --------- | ------------------------------------------------------------------------------------------------------ |
+| Block     | What a screen reader gets                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------- |
 | Heading   | Its text, as a heading. React Native cannot report the level on a phone, so the level is not announced. |
 | Paragraph | Its text. A link is underlined, is announced as a link, and says which site it opens.                   |
 | Image     | "Image. No description was provided." The format has no description yet. A file name is never read out. |
@@ -99,9 +101,9 @@ Nothing automated checks a label, a role, a target size, or the reading order.
 
 Do these on an iPhone and an Android phone before anyone outside the project uses the app, and write the result down.
 
-1. VoiceOver and TalkBack through the whole journey: welcome, discover, an organisation, subscribe, the inbox, a nudge, subscriptions, settings, reset. Listen for the role, the name, and the state of each control, and for the announcements after a change.
+1. VoiceOver and TalkBack through the whole journey: welcome, discover, an organisation, subscribe, the sheet after subscribing, the inbox, a nudge, subscriptions, settings, reset. Listen for the role, the name, and the state of each control, including the sheet's questions, relay switches, and errors, and for the announcements after a change.
 2. The reading order of the nudge screen: the Back and More controls, the organisation, then the nudge.
-3. Focus when a dialog or a menu opens and closes. It should move in, stay in, and return to the control that opened it.
+3. Focus when a dialog, a sheet, or a menu opens and closes. It should move in, stay in, and return to the control that opened it. After subscribing, the "Subscribed to" announcement should not be cut off when the sheet opens.
 4. Whether VoiceOver and TalkBack can reach a link in the middle of a paragraph on its own.
 5. The largest text size on both phones, with bold text on. Nothing should be cut off or overlap, and every control should still be reachable.
 6. Reduce motion on both phones.

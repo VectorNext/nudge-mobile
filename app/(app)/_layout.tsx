@@ -1,5 +1,6 @@
 import { Redirect, Stack, useGlobalSearchParams } from 'expo-router';
 
+import { sheetOptions } from '@/components/sheet-screen';
 import { joinTarget } from '@/lib/join-link';
 import { useSession } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
@@ -45,6 +46,7 @@ export default function AppLayout() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="organisations/[slug]/index" options={{ title: 'Organisation' }} />
       <Stack.Screen name="organisations/[slug]/join/[channel]" options={{ title: 'Channel' }} />
+      <Stack.Screen name="organisations/[slug]/join/[channel]/subscribed" options={sheetOptions} />
       <Stack.Screen name="nudges/[id]" options={{ headerShown: false }} />
     </Stack>
   );

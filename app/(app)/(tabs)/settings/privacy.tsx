@@ -77,8 +77,8 @@ export default function SettingsPrivacyScreen() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete everything Nudge holds about you?</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes your subscriptions, inbox, and the tokens on this phone. It cannot be
-              undone. Starting over later creates a new subscriber with an empty inbox.
+              This removes your subscriptions, question answers, inbox, and the tokens on this phone.
+              It cannot be undone. Starting over later creates a new subscriber with an empty inbox.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

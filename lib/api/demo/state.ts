@@ -58,7 +58,9 @@ export function initialState(): DemoState {
 }
 
 const channelById = new Map(channels.map((channel) => [channel.id, channel]));
-const organisationBySlug = new Map(organisations.map((organisation) => [organisation.slug, organisation]));
+const organisationBySlug = new Map(
+  organisations.map((organisation) => [organisation.slug, organisation])
+);
 const nudgeById = new Map(nudges.map((nudge) => [nudge.id, nudge]));
 const questionById = new Map(questions.map((question) => [question.id, question]));
 
@@ -100,7 +102,7 @@ function relaySourcesOf(channel: FixtureChannel): RelaySource[] {
     // A paused source sends nothing, so it is not disclosed.
     return source === undefined || source.status !== 'live'
       ? []
-      : [{ channel: source.name, organisation: organisationOf(source).name }];
+      : [{ channel: source.name, organisation: organisationOf(source).name, icon: source.icon }];
   });
 }
 
@@ -183,7 +185,12 @@ const nudgesOf = (channelId: string): FixtureNudge[] =>
  * Subscribes to one live channel and stores the answers given to its
  * questions. Joining never puts earlier nudges in the inbox.
  */
-export function subscribe(state: DemoState, channelId: string, answers: Answers, now: Date): DemoState {
+export function subscribe(
+  state: DemoState,
+  channelId: string,
+  answers: Answers,
+  now: Date
+): DemoState {
   void now;
   const channel = liveChannel(channelId);
 
@@ -197,23 +204,67 @@ export function subscribe(state: DemoState, channelId: string, answers: Answers,
 }
 
 /**
+ * Saves answers to questions this channel asks. An omitted question is left
+ * unchanged. An empty list clears that answer.
+ */
+export function saveAnswers(state: DemoState, channelId: string, answers: Answers): DemoState {
+  if (!isSubscribed(state, channelId)) {
+    throw new ApiError('not_found', 'This channel is not one you follow.');
+  }
+
+  const channel = liveChannel(channelId);
+  const next = { ...state.answers };
+
+  for (const questionId of Object.keys(answers)) {
+    if (!channel.questions.includes(questionId)) {
+      throw new ApiError('invalid', 'This channel does not ask that question.');
+    }
+
+    const chosen = answers[questionId] ?? [];
+
+    if (chosen.length === 0) {
+      delete next[questionId];
+      continue;
+    }
+
+    const accepted = acceptedAnswers(channel, { [questionId]: chosen })[questionId];
+
+    if (accepted === undefined) {
+      throw new ApiError('invalid', 'Choose an answer from this question.');
+    }
+
+    next[questionId] = accepted;
+  }
+
+  return { ...state, answers: next };
+}
+
+/**
  * Leaves a channel. Answers to questions that no remaining subscription asks
  * are removed with it. Nudges already received stay in the inbox.
  */
 export function unsubscribe(state: DemoState, channelId: string): DemoState {
-  const subscriptions = state.subscriptions.filter((subscription) => subscription.channel !== channelId);
+  const subscriptions = state.subscriptions.filter(
+    (subscription) => subscription.channel !== channelId
+  );
   const stillAsked = new Set(
     subscriptions.flatMap((subscription) => channelById.get(subscription.channel)?.questions ?? [])
   );
 
   return {
     subscriptions,
-    answers: Object.fromEntries(Object.entries(state.answers).filter(([question]) => stillAsked.has(question))),
+    answers: Object.fromEntries(
+      Object.entries(state.answers).filter(([question]) => stillAsked.has(question))
+    ),
     inbox: state.inbox,
   };
 }
 
-export function setChannelNotifications(state: DemoState, channelId: string, enabled: boolean): DemoState {
+export function setChannelNotifications(
+  state: DemoState,
+  channelId: string,
+  enabled: boolean
+): DemoState {
   if (!isSubscribed(state, channelId)) {
     throw new ApiError('not_found', 'You are not subscribed to this channel.');
   }
@@ -221,7 +272,9 @@ export function setChannelNotifications(state: DemoState, channelId: string, ena
   return {
     ...state,
     subscriptions: state.subscriptions.map((subscription) =>
-      subscription.channel === channelId ? { ...subscription, notifications: enabled } : subscription
+      subscription.channel === channelId
+        ? { ...subscription, notifications: enabled }
+        : subscription
     ),
   };
 }
@@ -243,7 +296,8 @@ export function receiveNext(state: DemoState, now: Date): DemoState {
 
     for (const { source, via } of sourcesOf(channel)) {
       const next = nudgesOf(source).find(
-        (nudge) => nudge.arrives === 'refresh' && !state.inbox.some((entry) => entry.nudge === nudge.id)
+        (nudge) =>
+          nudge.arrives === 'refresh' && !state.inbox.some((entry) => entry.nudge === nudge.id)
       );
 
       if (next !== undefined) {
@@ -307,7 +361,11 @@ export function getOrganisation(state: DemoState, slug: string): Organisation {
 }
 
 /** What a join link leads to. A paused channel, or one of another organisation, is unavailable. */
-export function getJoinChannel(state: DemoState, organisationSlug: string, channelId: string): JoinChannel {
+export function getJoinChannel(
+  state: DemoState,
+  organisationSlug: string,
+  channelId: string
+): JoinChannel {
   const channel = liveChannel(channelId);
 
   if (channel.organisation !== organisationSlug) {
@@ -339,7 +397,10 @@ export function listSubscriptions(state: DemoState): SubscriptionGroup[] {
     }
 
     const organisation = organisationOf(channel);
-    const group = groups.get(organisation.slug) ?? { organisation: brandingOf(organisation), channels: [] };
+    const group = groups.get(organisation.slug) ?? {
+      organisation: brandingOf(organisation),
+      channels: [],
+    };
 
     group.channels.push({
       id: channel.id,
@@ -372,7 +433,9 @@ function inboxItem(delivery: Delivery, nudge: FixtureNudge): InboxItem {
     receivedAt: delivery.receivedAt,
     organisation: brandingOf(organisationOf(channel)),
     sharedVia:
-      relay === undefined ? null : { channel: relay.name, organisation: organisationOf(relay).name },
+      relay === undefined
+        ? null
+        : { channel: relay.name, organisation: organisationOf(relay).name },
   };
 }
 

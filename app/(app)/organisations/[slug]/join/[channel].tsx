@@ -1,17 +1,17 @@
 import { Link, router, useLocalSearchParams } from 'expo-router';
-import { CircleCheck, CircleHelp, CircleSlash, Share2, type LucideIcon } from 'lucide-react-native';
+import { CircleHelp, CircleSlash, Settings, Share2, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OrganisationAvatar } from '@/components/organisation-avatar';
+import { RelaySourceRow } from '@/components/relay-source-row';
 import { ErrorNotice, ErrorState, LoadingRows } from '@/components/states';
 import { UnsubscribeDialog } from '@/components/unsubscribe-dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Empty } from '@/components/ui/empty';
 import { Icon } from '@/components/ui/icon';
-import { CheckboxOption } from '@/components/ui/option';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import { ToggleGroup, ToggleGroupIcon, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -79,24 +79,16 @@ export default function JoinChannelScreen() {
         </View>
       </View>
 
-      {data.channel.subscribed ? (
-        <>
-          <ChannelNotices sources={data.channel.relaySources} asksQuestions={data.asksQuestions} listSources />
-          <Subscribed join={data} />
-        </>
-      ) : (
-        <Subscribe join={data} />
-      )}
+      <ChannelBody join={data} />
     </ScrollView>
   );
 }
 
 type ChannelTab = 'relays' | 'questions';
 
-function Subscribe({ join }: { join: JoinChannel }) {
-  const sources = join.channel.relaySources.filter((source) => source.id !== undefined);
+function ChannelBody({ join }: { join: JoinChannel }) {
+  const subscribed = join.channel.subscribed;
   const [tab, setTab] = useState<ChannelTab>('relays');
-  const [accepted, setAccepted] = useState<string[]>(sources.map((source) => source.id as string));
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<ApiError | null>(null);
 
@@ -104,8 +96,12 @@ function Subscribe({ join }: { join: JoinChannel }) {
     setSubmitting(true);
     setFailure(null);
 
+    const relays = join.channel.relaySources
+      .filter((source) => source.id !== undefined)
+      .map((source) => source.id as string);
+
     try {
-      await api.subscribe(join.channel.id, {}, accepted);
+      await api.subscribe(join.channel.id, {}, relays);
     } catch (error) {
       setFailure(
         error instanceof ApiError
@@ -117,16 +113,30 @@ function Subscribe({ join }: { join: JoinChannel }) {
       return;
     }
 
+    setSubmitting(false);
     AccessibilityInfo.announceForAccessibility(`Subscribed to ${join.channel.name}`);
-    router.dismissTo('/');
+    router.push({
+      pathname: '/organisations/[slug]/join/[channel]/subscribed',
+      params: { slug: join.organisation.slug, channel: join.channel.id },
+    });
   };
 
   return (
     <View style={styles.subscribe}>
       <View style={styles.actions}>
-        <Button size="lg" disabled={submitting} aria-busy={submitting} onPress={subscribe}>
-          <Text>{submitting ? 'Subscribing…' : 'Subscribe to channel'}</Text>
-        </Button>
+        {subscribed ? (
+          <>
+            <Button size="lg" variant="outline">
+              <Icon as={Settings} size={18} aria-hidden />
+              <Text>Channel settings</Text>
+            </Button>
+            <UnsubscribeDialog channel={join.channel} size="lg" variant="destructive" />
+          </>
+        ) : (
+          <Button size="lg" disabled={submitting} aria-busy={submitting} onPress={subscribe}>
+            <Text>{submitting ? 'Subscribing…' : 'Subscribe to channel'}</Text>
+          </Button>
+        )}
       </View>
 
       {failure === null || failure.kind === 'channel_unavailable' ? null : (
@@ -138,10 +148,9 @@ function Subscribe({ join }: { join: JoinChannel }) {
           <AlertDescription>You were not subscribed.</AlertDescription>
         </Alert>
       ) : null}
-
       <ChannelNotices sources={join.channel.relaySources} asksQuestions={join.asksQuestions} />
 
-      {sources.length === 0 ? null : (
+      {join.channel.relaySources.length === 0 ? null : (
         <View style={styles.tabs}>
           <ToggleGroup
             type="single"
@@ -167,19 +176,10 @@ function Subscribe({ join }: { join: JoinChannel }) {
               <Text variant="h4" aria-level={2}>
                 Relays nudges from
               </Text>
-              {sources.map((source) => (
-                <CheckboxOption
-                  key={source.id}
-                  label={source.channel}
-                  description={source.organisation}
-                  checked={accepted.includes(source.id as string)}
-                  onCheckedChange={(checked) =>
-                    setAccepted((current) =>
-                      checked
-                        ? [...current, source.id as string]
-                        : current.filter((id) => id !== source.id)
-                    )
-                  }
+              {join.channel.relaySources.map((source) => (
+                <RelaySourceRow
+                  key={source.id ?? `${source.channel}:${source.organisation}`}
+                  source={source}
                 />
               ))}
             </View>
@@ -193,11 +193,9 @@ function Subscribe({ join }: { join: JoinChannel }) {
 function ChannelNotices({
   sources,
   asksQuestions,
-  listSources = false,
 }: {
   sources: RelaySource[];
   asksQuestions: boolean;
-  listSources?: boolean;
 }) {
   if (sources.length === 0 && !asksQuestions) {
     return null;
@@ -207,7 +205,7 @@ function ChannelNotices({
 
   return (
     <View>
-      {showRelay ? <RelayNotice sources={sources} listSources={listSources} /> : null}
+      {showRelay ? <RelayNotice /> : null}
       {showRelay && asksQuestions ? <Separator /> : null}
       {asksQuestions ? <QuestionNotice /> : null}
     </View>
@@ -242,46 +240,8 @@ function QuestionNotice() {
   return <ChannelNotice icon={CircleHelp} title="Wants to know more about you" />;
 }
 
-function RelayNotice({
-  sources,
-  listSources = false,
-}: {
-  sources: RelaySource[];
-  listSources?: boolean;
-}) {
-  return (
-    <ChannelNotice
-      icon={Share2}
-      title={listSources ? 'Relays nudges from' : 'Relays nudges from other channels'}>
-      {listSources
-        ? sources.map((source) => (
-            <View key={source.id ?? `${source.channel}:${source.organisation}`} style={styles.source}>
-              <Text>{source.channel}</Text>
-              <Text variant="muted">{source.organisation}</Text>
-            </View>
-          ))
-        : null}
-    </ChannelNotice>
-  );
-}
-
-function Subscribed({ join }: { join: JoinChannel }) {
-  const { colors } = useTheme();
-
-  return (
-    <View style={styles.actions}>
-      <Alert icon={CircleCheck} role="none" iconColor={colors.primary}>
-        <AlertTitle>Its nudges arrive in your inbox</AlertTitle>
-        <AlertDescription>
-          Earlier nudges are not added. What this channel sends from now on arrives here.
-        </AlertDescription>
-      </Alert>
-      <Button variant="outline" onPress={() => router.dismissTo('/subscriptions')}>
-        <Text>Manage in Subscriptions</Text>
-      </Button>
-      <UnsubscribeDialog channel={join.channel} organisation={join.organisation.name} />
-    </View>
-  );
+function RelayNotice() {
+  return <ChannelNotice icon={Share2} title="Relays nudges from other channels" />;
 }
 
 /** A paused channel, a channel that was deleted, or a link that was never right. */
@@ -339,7 +299,6 @@ const styles = StyleSheet.create({
   noticeCopy: { flex: 1, gap: spacing.xs },
   tabs: { gap: spacing.md },
   relayChoices: { gap: spacing.sm },
-  source: { gap: spacing.xxs },
   actions: { gap: spacing.md },
   unavailable: { justifyContent: 'center' },
   unavailableActions: { gap: spacing.sm, alignSelf: 'stretch' },

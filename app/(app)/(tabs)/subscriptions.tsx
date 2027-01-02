@@ -26,13 +26,7 @@ import { pageInset, radius, spacing, useTheme } from '@/lib/theme';
  * out. The switch shows the new choice at once and goes back if it could not
  * be saved. Turning it on asks the phone for no permission.
  */
-function ChannelCard({
-  channel,
-  organisation,
-}: {
-  channel: SubscribedChannel;
-  organisation: string;
-}) {
+function ChannelCard({ channel }: { channel: SubscribedChannel }) {
   const { colors } = useTheme();
   // The choice just made, and the saved choice it was made over. It is shown
   // only until the saved choice changes, so a newer saved value always wins.
@@ -91,7 +85,7 @@ function ChannelCard({
       {failure === null ? null : (
         <ErrorNotice error={failure} action="The relay choice was not saved" />
       )}
-      <UnsubscribeDialog channel={channel} organisation={organisation} />
+      <UnsubscribeDialog channel={channel} />
     </Card>
   );
 }
@@ -123,7 +117,7 @@ function OrganisationGroup({ group }: { group: SubscriptionGroup }) {
         </OrganisationLink>
       </Link>
       {group.channels.map((channel) => (
-        <ChannelCard key={channel.id} channel={channel} organisation={group.organisation.name} />
+        <ChannelCard key={channel.id} channel={channel} />
       ))}
     </View>
   );

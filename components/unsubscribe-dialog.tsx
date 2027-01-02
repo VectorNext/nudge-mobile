@@ -12,22 +12,24 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
+import { Button, type ButtonProps } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { api } from '@/lib/api';
 import { ApiError } from '@/lib/api/types';
 
 /**
- * The Unsubscribe button and the question it asks first. The title and the
- * button both name the channel. The dialog stays open until the channel has
- * been left, so a failure is shown where the person is looking.
+ * The Unsubscribe button and the confirmation it asks first. The dialog stays
+ * open until the channel has been left, so a failure is shown where the
+ * person is looking.
  */
 export function UnsubscribeDialog({
   channel,
-  organisation,
+  size,
+  variant = 'outline',
 }: {
   channel: { id: string; name: string };
-  organisation: string;
+  size?: ButtonProps['size'];
+  variant?: ButtonProps['variant'];
 }) {
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -46,7 +48,9 @@ export function UnsubscribeDialog({
       await api.unsubscribe(channel.id);
     } catch (error) {
       setFailure(
-        error instanceof ApiError ? error : new ApiError('unexpected', 'Nothing was changed. Try again.')
+        error instanceof ApiError
+          ? error
+          : new ApiError('unexpected', 'Nothing was changed. Try again.')
       );
 
       return;
@@ -61,16 +65,15 @@ export function UnsubscribeDialog({
   return (
     <AlertDialog open={open} onOpenChange={changeOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" aria-label={`Unsubscribe from ${channel.name}`}>
+        <Button variant={variant} size={size} aria-label={`Unsubscribe from ${channel.name}`}>
           <Text>Unsubscribe</Text>
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Unsubscribe from {channel.name}?</AlertDialogTitle>
+          <AlertDialogTitle>Unsubscribe</AlertDialogTitle>
           <AlertDialogDescription>
-            {organisation} will stop sending you nudges from this channel. The nudges you already
-            have stay in your inbox. Answers you gave only for this channel are removed.
+            Are you sure you want to unsubscribe from {channel.name}?
           </AlertDialogDescription>
         </AlertDialogHeader>
         {failure === null ? null : (
@@ -80,8 +83,12 @@ export function UnsubscribeDialog({
           <AlertDialogCancel>
             <Text>Stay subscribed</Text>
           </AlertDialogCancel>
-          <Button variant="destructive" disabled={leaving} aria-busy={leaving} onPress={unsubscribe}>
-            <Text>{leaving ? 'Unsubscribing…' : `Unsubscribe from ${channel.name}`}</Text>
+          <Button
+            variant="destructive"
+            disabled={leaving}
+            aria-busy={leaving}
+            onPress={unsubscribe}>
+            <Text>{leaving ? 'Unsubscribing…' : 'Unsubscribe'}</Text>
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

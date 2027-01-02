@@ -95,7 +95,13 @@ export class DemoApi implements NudgeApi {
 
   subscribe(channelId: string, answers: Answers, relays: string[] = []): Promise<void> {
     void relays;
-    return this.write((state) => transitions.subscribe(state, channelId, answers, this.options.now()));
+    return this.write((state) =>
+      transitions.subscribe(state, channelId, answers, this.options.now())
+    );
+  }
+
+  saveAnswers(channelId: string, answers: Answers): Promise<void> {
+    return this.write((state) => transitions.saveAnswers(state, channelId, answers));
   }
 
   unsubscribe(channelId: string): Promise<void> {
@@ -144,7 +150,11 @@ export class DemoApi implements NudgeApi {
   private async writeProfile(profile: SubscriberProfileUpdate): Promise<SubscriberProfile> {
     await this.reach();
 
-    if (profile.postcode !== undefined && profile.postcode !== null && !/^[0-9]{4}$/.test(profile.postcode)) {
+    if (
+      profile.postcode !== undefined &&
+      profile.postcode !== null &&
+      !/^[0-9]{4}$/.test(profile.postcode)
+    ) {
       throw new ApiError('invalid', 'The postcode must be four digits.');
     }
 

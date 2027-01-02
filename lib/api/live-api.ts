@@ -21,6 +21,8 @@ import {
   type OrganisationBranding,
   type OrganisationCategory,
   type OrganisationSummary,
+  type Question,
+  type QuestionType,
   type RelaySource,
   type SubscribedChannel,
   type SubscriberGender,
@@ -36,7 +38,12 @@ const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://nudge.test/api/v1';
 type Json = Record<string, unknown>;
 
 function image(value: unknown): ImageAsset | null {
-  if (value !== null && typeof value === 'object' && 'url' in value && typeof value.url === 'string') {
+  if (
+    value !== null &&
+    typeof value === 'object' &&
+    'url' in value &&
+    typeof value.url === 'string'
+  ) {
     return { uri: value.url };
   }
 
@@ -63,6 +70,7 @@ function relaySources(value: unknown): RelaySource[] {
       id: typeof row.id === 'string' ? row.id : undefined,
       channel: String(row.channel ?? ''),
       organisation: String(row.organisation ?? ''),
+      icon: typeof row.icon === 'string' ? row.icon : undefined,
       accepted: typeof row.accepted === 'boolean' ? row.accepted : undefined,
     };
   });
@@ -85,6 +93,33 @@ function channel(value: Json): Channel {
     relaySources: relaySources(value.relay_sources),
     subscribed: value.subscribed === true,
   };
+}
+
+function questions(value: unknown): Question[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value.map((item) => {
+    const row = item as Json;
+
+    return {
+      id: String(row.id ?? ''),
+      text: String(row.text ?? ''),
+      type: row.type as QuestionType,
+      multiple: row.multiple === true,
+      options: Array.isArray(row.options)
+        ? row.options.map((option) => {
+            const choice = option as Json;
+
+            return {
+              id: String(choice.id ?? ''),
+              label: String(choice.label ?? ''),
+            };
+          })
+        : [],
+    };
+  });
 }
 
 /**
@@ -211,7 +246,7 @@ export class LiveApi implements NudgeApi {
       return {
         organisation: branding(row.organisation as Json),
         channel: channel(row.channel as Json),
-        questions: [],
+        questions: questions(row.questions),
         asksQuestions: row.asks_questions === true,
       };
     } catch (error) {
@@ -229,6 +264,11 @@ export class LiveApi implements NudgeApi {
     this.changed();
   }
 
+  async saveAnswers(channelId: string, answers: Answers): Promise<void> {
+    await this.request('PUT', `/me/channels/${channelId}/answers`, { answers });
+    this.changed();
+  }
+
   async unsubscribe(channelId: string): Promise<void> {
     await this.request('DELETE', `/me/channels/${channelId}/subscription`);
     this.changed();
@@ -238,15 +278,13 @@ export class LiveApi implements NudgeApi {
     return this.request('GET', '/me/subscriptions').then((body) =>
       ((body.data as Json[]) ?? []).map((group) => ({
         organisation: branding(group.organisation as Json),
-        channels: ((group.channels as Json[]) ?? []).map(
-          (row): SubscribedChannel => ({
-            id: String(row.id ?? ''),
-            name: String(row.name ?? ''),
-            icon: String(row.icon ?? ''),
-            relaySources: relaySources(row.relay_sources),
-            notifications: false,
-          })
-        ),
+        channels: ((group.channels as Json[]) ?? []).map((row): SubscribedChannel => ({
+          id: String(row.id ?? ''),
+          name: String(row.name ?? ''),
+          icon: String(row.icon ?? ''),
+          relaySources: relaySources(row.relay_sources),
+          notifications: false,
+        })),
       }))
     );
   }
@@ -444,7 +482,12 @@ export class LiveApi implements NudgeApi {
     }
 
     try {
-      const body = await this.send('POST', '/me/token/renew', undefined, this.credentials.renewal_token);
+      const body = await this.send(
+        'POST',
+        '/me/token/renew',
+        undefined,
+        this.credentials.renewal_token
+      );
       const credentials = ((body.data as Json)?.credentials ?? null) as Credentials | null;
 
       if (credentials === null) {
@@ -509,13 +552,13 @@ export class LiveApi implements NudgeApi {
 
     if (response.status === 422) {
       const errors = payload.errors;
-      const channelError =
-        errors !== null &&
-        typeof errors === 'object' &&
-        'channel' in errors;
+      const channelError = errors !== null && typeof errors === 'object' && 'channel' in errors;
 
       if (channelError) {
-        throw new ApiError('channel_unavailable', String(payload.message ?? 'That change was refused.'));
+        throw new ApiError(
+          'channel_unavailable',
+          String(payload.message ?? 'That change was refused.')
+        );
       }
 
       const fieldError = this.firstFieldError(errors, [

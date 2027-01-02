@@ -46,6 +46,8 @@ export type RelaySource = {
   id?: string;
   channel: string;
   organisation: string;
+  /** A key in `lib/icons.ts`. Set on a channel's relay sources. */
+  icon?: string;
   accepted?: boolean;
 };
 
@@ -93,7 +95,7 @@ export type JoinChannel = {
   organisation: OrganisationBranding;
   channel: Channel;
   questions: Question[];
-  /** Whether the channel asks a question. The questions themselves stay empty until asking is built. */
+  /** Whether the channel asks a question. */
   asksQuestions: boolean;
 };
 
@@ -132,17 +134,11 @@ export type NudgeMedia = {
   height: number;
 };
 
-export type SubscriberGender = 'woman' | 'man' | 'non_binary' | 'different_term' | 'prefer_not_to_say';
+export type SubscriberGender =
+  'woman' | 'man' | 'non_binary' | 'different_term' | 'prefer_not_to_say';
 
 export type SubscriberRegion =
-  | 'AU-NSW'
-  | 'AU-VIC'
-  | 'AU-QLD'
-  | 'AU-SA'
-  | 'AU-WA'
-  | 'AU-TAS'
-  | 'AU-NT'
-  | 'AU-ACT';
+  'AU-NSW' | 'AU-VIC' | 'AU-QLD' | 'AU-SA' | 'AU-WA' | 'AU-TAS' | 'AU-NT' | 'AU-ACT';
 
 export type SubscriberProfile = {
   postcode: string | null;
@@ -204,6 +200,12 @@ export interface NudgeApi {
 
   /** Subscribes to one channel. It never subscribes to the organisation's other channels. */
   subscribe(channelId: string, answers: Answers, relays?: string[]): Promise<void>;
+
+  /**
+   * Saves answers to questions this channel asks. An omitted question is left
+   * unchanged. An empty list clears that answer.
+   */
+  saveAnswers(channelId: string, answers: Answers): Promise<void>;
 
   /** Replaces the relay sources accepted on a channel this person already follows. */
   updateRelays?(channelId: string, relays: string[]): Promise<void>;

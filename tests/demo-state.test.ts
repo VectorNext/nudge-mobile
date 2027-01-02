@@ -11,6 +11,7 @@ import {
   listSubscriptions,
   receiveNext,
   setChannelNotifications,
+  saveAnswers,
   subscribe,
   unsubscribe,
 } from '@/lib/api/demo/state';
@@ -74,7 +75,9 @@ describe('subscribing', () => {
   it('refuses a paused channel and changes nothing', () => {
     const state = initialState();
 
-    expect(errorKind(() => subscribe(state, CHANNELS.canteen, {}, NOW))).toBe('channel_unavailable');
+    expect(errorKind(() => subscribe(state, CHANNELS.canteen, {}, NOW))).toBe(
+      'channel_unavailable'
+    );
     expect(state).toEqual(initialState());
   });
 
@@ -124,6 +127,22 @@ describe('answers', () => {
     );
 
     expect(state.answers).toEqual({});
+  });
+
+  it('leaves an omitted answer unchanged and clears an empty list', () => {
+    const chosen = [`${QUESTIONS.teams}-1`];
+    const subscribed = subscribe(
+      initialState(),
+      CHANNELS.fixtures,
+      { [QUESTIONS.teams]: chosen },
+      NOW
+    );
+
+    const omitted = saveAnswers(subscribed, CHANNELS.fixtures, {});
+    const cleared = saveAnswers(omitted, CHANNELS.fixtures, { [QUESTIONS.teams]: [] });
+
+    expect(omitted.answers).toEqual({ [QUESTIONS.teams]: chosen });
+    expect(cleared.answers).toEqual({});
   });
 
   it('drops an option the question does not have', () => {
@@ -270,7 +289,9 @@ describe('delivery', () => {
     state = subscribe(state, CHANNELS.associationNotices, {}, LATER);
     state = receiveNext(state, LATER);
 
-    expect(listInbox(state).find((item) => item.id === NUDGES.groundClosures)?.sharedVia).toBeNull();
+    expect(
+      listInbox(state).find((item) => item.id === NUDGES.groundClosures)?.sharedVia
+    ).toBeNull();
   });
 
   it('lists the inbox newest first', () => {
@@ -334,9 +355,9 @@ describe('discovering', () => {
     const state = initialState();
 
     expect(listOrganisations(state, { search: '  ROVERS ' })).toHaveLength(1);
-    expect(listOrganisations(state, { search: 'bin' }).map((organisation) => organisation.slug)).toEqual([
-      'tallow-creek-council',
-    ]);
+    expect(
+      listOrganisations(state, { search: 'bin' }).map((organisation) => organisation.slug)
+    ).toEqual(['tallow-creek-council']);
   });
 
   it('does not find an organisation by a paused channel', () => {
@@ -346,9 +367,7 @@ describe('discovering', () => {
   it('counts the channels a person follows at an organisation', () => {
     const state = subscribe(initialState(), CHANNELS.fixtures, {}, NOW);
 
-    expect(
-      listOrganisations(state, { search: 'rovers' })[0].subscribedChannelCount
-    ).toBe(1);
+    expect(listOrganisations(state, { search: 'rovers' })[0].subscribedChannelCount).toBe(1);
   });
 
   it('does not find an organisation that is not listed', () => {
@@ -368,7 +387,11 @@ describe('a join link', () => {
     });
     expect(getJoinChannel(state, ROVERS_SLUG, CHANNELS.clubNews).asksQuestions).toBe(false);
     expect(getJoinChannel(state, ROVERS_SLUG, CHANNELS.clubNews).channel.relaySources).toEqual([
-      { channel: 'Association notices', organisation: 'Harbour District Football Association' },
+      {
+        channel: 'Association notices',
+        organisation: 'Harbour District Football Association',
+        icon: 'megaphone',
+      },
     ]);
   });
 
